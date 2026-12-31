@@ -1,8 +1,9 @@
-import { Component, Input, OnChanges, OnDestroy } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Subscription, skip } from 'rxjs';
+import { WorkspaceAccountStateComponent } from './workspace-account-state.component';
 import { TranslatePipe } from '../pipes/translate.pipe';
 import { PrivateDocumentScope } from '../services/private-document.service';
 import { WorkspaceContextService } from '../services/workspace-context.service';
@@ -10,10 +11,11 @@ import { accountId, accountInstant, accountSignedMoney, validFinancialAccount, v
 import { environment } from '../../environments/environment';
 const kinds = ['opening_balance', 'rental_payment', 'rental_refund', 'cancellation_fee_payment', 'customer_credit_refund', 'payment_void', 'payment_correction', 'account_transfer_in', 'account_transfer_out', 'opening_correction', 'cash_settlement', 'cash_settlement_reversal', 'expense_payment', 'transfer_bank_fee', 'rental_excess_correction', 'vehicle_bank_payment'];
 @Component({
-  selector: 'app-workspace-account-statement', standalone: true, imports: [CommonModule, FormsModule, TranslatePipe],
+  selector: 'app-workspace-account-statement', standalone: true, imports: [CommonModule, FormsModule, TranslatePipe, WorkspaceAccountStateComponent],
   template: `<section *ngIf="eligible" class="statement"><h3>{{ 'workspaceAccountStatement' | translate }} #{{ selectedId }}</h3><p *ngIf="account">{{ account.name }} · {{ (account.kind === 'cash' ? 'workspaceCashAccount' : 'workspaceBankAccount') | translate }}</p><p *ngIf="account?.shared">{{ 'workspaceSharedBankChannel' | translate }}</p><p *ngIf="balance !== null">{{ 'workspaceCurrentRecordedBalance' | translate }}: {{ balance }} MAD</p><p>{{ 'workspaceStatementHelp' | translate }}</p><p *ngIf="error" role="alert">{{ error | translate }}</p><p *ngIf="busy" role="status">{{ 'loading' | translate }}</p>
     <form *ngIf="account" (ngSubmit)="loadEntries()"><fieldset [disabled]="busy"><label>{{ 'workspaceFrom' | translate }}<input type="date" name="statementFrom" [(ngModel)]="dateFrom"></label><label>{{ 'workspaceTo' | translate }}<input type="date" name="statementTo" [(ngModel)]="dateTo"></label><button type="submit">{{ 'search' | translate }}</button></fieldset></form><small>{{ 'workspaceCompanyCalendar' | translate }} {{ calendarTimezone }}</small>
     <div class="table" *ngIf="loaded"><p *ngIf="!rows.length">{{ 'noDataAvailable' | translate }}</p><table *ngIf="rows.length"><thead><tr><th>{{ 'workspaceMovementKind' | translate }}</th><th>{{ 'date' | translate }}</th><th>{{ 'workspaceSignedAmount' | translate }}</th><th>{{ 'workspaceRecordedBy' | translate }}</th><th>{{ 'notes' | translate }}</th></tr></thead><tbody><tr *ngFor="let row of rows"><td>{{ kindLabel(row.kind) | translate }}</td><td>{{ row.occurredAt }}</td><td>{{ row.amount }} MAD</td><td>#{{ row.actorUserId }}</td><td>{{ row.reason }}</td></tr></tbody></table><nav *ngIf="total > limit"><button type="button" [disabled]="busy || page <= 1" (click)="loadEntries(page - 1)">{{ 'previous' | translate }}</button><span>{{ page }} / {{ pages }}</span><button type="button" [disabled]="busy || page >= pages" (click)="loadEntries(page + 1)">{{ 'next' | translate }}</button></nav></div>
+    <app-workspace-account-state *ngIf="account" [account]="account" [scope]="scope" (changed)="accountChanged.emit()"></app-workspace-account-state>
     <section *ngIf="context.allows('list.export') && account"><small>{{ 'workspaceStatementExportHelp' | translate }}</small><nav><button type="button" [disabled]="busy || !canExport" (click)="exportFile('pdf')">PDF</button><button type="button" [disabled]="busy || !canExport" (click)="exportFile('excel')">Excel</button></nav></section>
   </section>`,
   styles: [`.statement{padding:18px;margin-block:20px;border:1px solid var(--clr-border);border-radius:12px;background:var(--clr-bg-alt)}fieldset{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;border:0;padding:0;margin-block:16px}label{display:flex;flex-direction:column;gap:8px}input,button{font:inherit;padding:10px;border:1px solid var(--clr-border);border-radius:8px;color:var(--clr-text);background:var(--clr-white)}button{cursor:pointer;min-height:44px}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid var(--clr-primary)}small{display:block;color:var(--clr-text-4);margin-block:10px}.table{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:start;padding:10px;border-block-end:1px solid var(--clr-border);overflow-wrap:anywhere}nav{display:flex;gap:12px;align-items:center;margin-block:12px}[role=alert]{color:var(--clr-danger)}`],
@@ -21,6 +23,7 @@ const kinds = ['opening_balance', 'rental_payment', 'rental_refund', 'cancellati
 export class WorkspaceAccountStatementComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) selectedId!: number;
   @Input({ required: true }) scope!: PrivateDocumentScope;
+  @Output() accountChanged = new EventEmitter<void>();
   account: any = null;rows: any[] = [];dateFrom = '';dateTo = '';calendarTimezone = '';loaded = false;busy = false;error = '';page = 1;total = 0;readonly limit = 20;
   private applied = '';private request = new Subscription();private readonly changes: Subscription;private urls = new Map<string, ReturnType<typeof setTimeout>>();
   constructor(private http: HttpClient, public context: WorkspaceContextService) { this.changes = context.state$.pipe(skip(1)).subscribe(() => this.clear()); }

@@ -9,6 +9,18 @@ interface Translations { [key: string]: { [key: string]: string } }
 export class TranslationService {
   private translations: Translations = {
     en: {
+      workspaceAccountState: "Account state history",
+      workspaceStateHelp: "Archiving keeps all movements and hides the account from normal receiving options. It does not move money or delete history. The server checks balance and unresolved settlements.",
+      workspaceLoadStateHistory: "Load / refresh state history",
+      workspaceAccountReactivated: "Account reactivated",
+      workspaceStateUncertain: "The result is uncertain. Refresh the history or retry this exact state change, not a new operation.",
+      workspaceArchiveAccount: "Archive account",
+      workspaceReactivateAccount: "Reactivate account",
+      workspaceRetryState: "Retry the same change",
+      workspaceStateRequiresZero: "The recorded balance must be zero before changing account state.",
+      workspaceStateReload: "Refresh state history before another attempt.",
+      workspaceStateReason: "Reason for the state change",
+
       workspaceAccountStatement: "Account movements",
       workspaceStatementHelp: "These are recorded account movements, not a rental-income total. No balance is recalculated from this page.",
       workspaceCompanyCalendar: "Calendar filters use the company timezone.",
@@ -1226,6 +1238,18 @@ export class TranslationService {
     },
 
     fr: {
+      workspaceAccountState: "Historique de l’état du compte",
+      workspaceStateHelp: "L’archivage conserve les mouvements et retire le compte des options d’encaissement habituelles. Aucun transfert ni suppression. Le serveur vérifie le solde et les régularisations en attente.",
+      workspaceLoadStateHistory: "Charger / actualiser l’historique des états",
+      workspaceAccountReactivated: "Compte réactivé",
+      workspaceStateUncertain: "Le résultat est incertain. Actualisez l’historique ou réessayez exactement la même modification.",
+      workspaceArchiveAccount: "Archiver le compte",
+      workspaceReactivateAccount: "Réactiver le compte",
+      workspaceRetryState: "Réessayer la même modification",
+      workspaceStateRequiresZero: "Le solde enregistré doit être nul avant de changer l’état du compte.",
+      workspaceStateReload: "Actualisez l’historique avant une nouvelle tentative.",
+      workspaceStateReason: "Motif du changement d’état",
+
       workspaceAccountStatement: "Mouvements du compte",
       workspaceStatementHelp: "Il s’agit des mouvements enregistrés, pas du chiffre d’affaires locatif. Aucun solde n’est recalculé sur cette page.",
       workspaceCompanyCalendar: "Les filtres calendaires utilisent le fuseau de la société.",
@@ -2410,6 +2434,18 @@ export class TranslationService {
     },
 
     ar: {
+      workspaceAccountState: "تاريخ حالة الحساب",
+      workspaceStateHelp: "الأرشفة كتحافظ على الحركات وكتحيد الحساب من اختيارات الاستلام العادية. ما كتحركش الفلوس وما كتمسحش التاريخ. السيرفر كيراجع الرصيد والتسويات المعلّقة.",
+      workspaceLoadStateHistory: "تحميل / تحديث تاريخ الحالة",
+      workspaceAccountReactivated: "الحساب تعاود تنشّط",
+      workspaceStateUncertain: "نتيجة العملية ما واضحةش. حدّث التاريخ أو عاود نفس التغيير، ماشي عملية جديدة.",
+      workspaceArchiveAccount: "أرشفة الحساب",
+      workspaceReactivateAccount: "إعادة تنشيط الحساب",
+      workspaceRetryState: "إعادة نفس التغيير",
+      workspaceStateRequiresZero: "خاص الرصيد المسجل يكون صفر قبل تغيير حالة الحساب.",
+      workspaceStateReload: "حدّث تاريخ الحالة قبل محاولة أخرى.",
+      workspaceStateReason: "سبب تغيير الحالة",
+
       workspaceAccountStatement: "حركات الحساب",
       workspaceStatementHelp: "هادو حركات الحساب المسجلة، ماشي مجموع مداخيل الكراء. الرصيد ما كيتعاودش يتحسب من هاد الصفحة.",
       workspaceCompanyCalendar: "فلتر الأيام كيتبع توقيت الشركة.",
