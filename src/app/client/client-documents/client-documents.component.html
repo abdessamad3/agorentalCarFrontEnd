@@ -8,7 +8,7 @@
 
       <div class="cd-section-header">
         <span class="cd-section-title">{{ dt.label | translate }}</span>
-        <button class="cd-manage-btn" type="button" (click)="openModal(dt.type)">
+        <button class="cd-manage-btn" *ngIf="canUpload || canUpdateExpiration" type="button" (click)="openModal(dt.type)">
           ✏️ {{ 'manageLbl' | translate }}
         </button>
       </div>
@@ -19,9 +19,9 @@
         <span class="cd-expiry-val">{{ currentExpiration(dt.type) | date:'dd/MM/yyyy' }}</span>
       </div>
 
-      <div class="cd-empty" *ngIf="docsOf(dt.type).length === 0">{{ 'noDocumentLbl' | translate }}</div>
+      <div class="cd-empty" *ngIf="canView && docsOf(dt.type).length === 0">{{ 'noDocumentLbl' | translate }}</div>
 
-      <div class="cd-doc-list">
+      <div class="cd-doc-list" *ngIf="canView">
         <div class="cd-doc" *ngFor="let doc of docsOf(dt.type)">
           <div class="cd-doc-thumb" *ngIf="previewUrls[doc.id]">
             <img [src]="previewUrls[doc.id]" [alt]="doc.originalName" />
@@ -35,7 +35,7 @@
           </div>
           <div class="cd-doc-actions">
             <app-btn variant="icon-view" (click)="openFile(doc)" [title]="'download' | translate"></app-btn>
-            <app-btn variant="icon-delete" (click)="delete(doc)" [title]="'delete' | translate"></app-btn>
+            <app-btn *ngIf="canArchive" variant="icon-delete" (click)="delete(doc)" [title]="(workspace ? 'archiveAction' : 'delete') | translate"></app-btn>
           </div>
         </div>
       </div>
@@ -57,7 +57,7 @@
     <div class="cd-modal-body">
 
       <!-- Expiration date (only for CIN / Passport / Permis) -->
-      <div class="cd-modal-section" *ngIf="editingType && hasExpirationField(editingType)">
+      <div class="cd-modal-section" *ngIf="canUpdateExpiration && editingType && hasExpirationField(editingType)">
         <label class="cd-form-label">{{ 'expirationDateLbl' | translate }}</label>
         <input class="cd-form-input"
                type="date"
@@ -66,10 +66,10 @@
         <div class="cd-save-error" *ngIf="saveError">{{ saveError }}</div>
       </div>
 
-      <div class="cd-modal-divider" *ngIf="editingType && hasExpirationField(editingType)"></div>
+      <div class="cd-modal-divider" *ngIf="canUpdateExpiration && editingType && hasExpirationField(editingType)"></div>
 
       <!-- Upload -->
-      <div class="cd-modal-section">
+      <div class="cd-modal-section" *ngIf="canUpload">
         <label class="cd-form-label">{{ 'uploadDocumentTitle' | translate }}</label>
         <app-upload-btn
           [label]="'chooseFilesLbl' | translate"
@@ -84,7 +84,7 @@
 
     <div class="cd-modal-footer">
       <button class="cd-btn-cancel" type="button" (click)="closeModal()">{{ 'close' | translate }}</button>
-      <button *ngIf="editingType && hasExpirationField(editingType)"
+      <button *ngIf="canUpdateExpiration && editingType && hasExpirationField(editingType)"
               class="cd-btn-save" type="button"
               [disabled]="!editExpiration || saving"
               (click)="saveExpiration()">

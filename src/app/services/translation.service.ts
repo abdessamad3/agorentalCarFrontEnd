@@ -9,6 +9,8 @@ interface Translations { [key: string]: { [key: string]: string } }
 export class TranslationService {
   private translations: Translations = {
     en: {
+      archiveAction: "Archive",
+      archiveDocumentConfirm: "Archive this document?",
       workspaceTitle: "Workspace",
       workspaceChooseCompany: "Choose your company",
       workspaceAllAgencies: "All permitted agencies",
@@ -1090,6 +1092,8 @@ export class TranslationService {
     },
 
     fr: {
+      archiveAction: "Archiver",
+      archiveDocumentConfirm: "Archiver ce document ?",
       workspaceTitle: "Espace de travail",
       workspaceChooseCompany: "Choisissez votre société",
       workspaceAllAgencies: "Toutes les agences autorisées",
@@ -2138,6 +2142,8 @@ export class TranslationService {
     },
 
     ar: {
+      archiveAction: "أرشفة",
+      archiveDocumentConfirm: "هل تريد أرشفة هذه الوثيقة؟",
       workspaceTitle: "فضاء العمل",
       workspaceChooseCompany: "اختر شركتك",
       workspaceAllAgencies: "جميع الوكالات المسموح بها",

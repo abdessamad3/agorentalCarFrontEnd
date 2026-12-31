@@ -55,4 +55,10 @@ describe('Live company and agency chooser', () => {
     fixture.componentInstance.company('8');fixture.detectChanges();expect(vehicle.cancelled).toBeTrue();expect(photos.cancelled).toBeTrue();expect(fixture.nativeElement.querySelector('app-workspace-vehicle-detail')).toBeNull();
     agency(8);http.expectOne(req => req.url === '/api/voiture').flush({ data: [], meta });
   });
+  it('opens customer details and protected documents from the permitted live list', () => {
+    start([companies[0]]);agency(7, ['customer.view', 'customer.document_view']);http.expectOne(req => req.url === '/api/client').flush({ data: [{ id: 42, bureauId: 11, nom: 'Customer' }], meta: { ...meta, total: 1 } });fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.results tbody button') as HTMLButtonElement).click();fixture.detectChanges();
+    const request = http.expectOne('/api/client/42');expect(request.request.headers.get('X-Agency-ID')).toBe('11');request.flush({ id: 42, bureauId: 11, nom: 'Customer' });fixture.detectChanges();
+    const documents = http.expectOne('/api/client/42/documents');expect(documents.request.headers.get('X-Company-ID')).toBe('7');documents.flush([]);fixture.detectChanges();expect(fixture.nativeElement.querySelector('app-workspace-customer-detail')).toBeTruthy();expect(fixture.nativeElement.querySelector('.cd-manage-btn')).toBeNull();
+  });
 });

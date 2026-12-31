@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, Subscription, defer } from 'rxjs';
+import { TranslationService } from '../../services/translation.service';
 import { AuthService } from '../../services/auth.service';
 import { PrivateDocumentService, PrivateDocumentScope } from '../../services/private-document.service';
 import { environment } from '../../../environments/environment';
@@ -11,6 +12,8 @@ import { UploadBtnComponent } from '../../shared/btn/upload-btn.component';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 
 type DocType = 'cin' | 'passeport' | 'permis' | 'autre';
+
+export interface CustomerDocumentCapabilities { readonly view: boolean; readonly upload: boolean; readonly archive: boolean; readonly updateExpiration: boolean; }
 
 interface ClientDoc {
   id: number;
@@ -38,6 +41,14 @@ export class ClientDocumentsComponent implements OnChanges, OnDestroy {
   @Input() clientId!: number;
   @Input() client: any = null;
   @Input() workspace?: PrivateDocumentScope;
+  @Input() capabilities?: CustomerDocumentCapabilities;
+  private allowed(action: keyof CustomerDocumentCapabilities): boolean {
+    return this.capabilities ? this.capabilities[action] === true : this.workspace === undefined;
+  }
+  get canView(): boolean { return this.allowed('view'); }
+  get canUpload(): boolean { return this.allowed('upload'); }
+  get canArchive(): boolean { return this.canView && this.allowed('archive'); }
+  get canUpdateExpiration(): boolean { return this.allowed('updateExpiration'); }
   @Output() clientUpdated = new EventEmitter<void>();
 
   docs: ClientDoc[] = [];
@@ -81,8 +92,8 @@ export class ClientDocumentsComponent implements OnChanges, OnDestroy {
   private requests = new Subscription();
   private logout: Subscription;
 
-  constructor(private http: HttpClient, private media: PrivateDocumentService, auth: AuthService) {
-    this.logout = auth.loggedOut$.subscribe(() => this.clearDocuments());
+  constructor(private http: HttpClient, private media: PrivateDocumentService, auth: AuthService, private translation: TranslationService) {
+    this.logout = auth.sessionChanged$.subscribe(() => this.clearDocuments());
   }
 
   private scoped<T>(request: (headers: HttpHeaders) => Observable<T>): Observable<T> {
@@ -130,7 +141,7 @@ export class ClientDocumentsComponent implements OnChanges, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges) {
-    if (changes['clientId'] || changes['workspace']) {
+    if (changes['clientId'] || changes['workspace'] || changes['capabilities']) {
       this.load();
     }
   }
@@ -138,7 +149,7 @@ export class ClientDocumentsComponent implements OnChanges, OnDestroy {
   load() {
     this.clearDocuments();
     this.error = '';
-    if (!Number.isSafeInteger(this.clientId) || this.clientId < 1) return;
+    if (!this.canView || !Number.isSafeInteger(this.clientId) || this.clientId < 1) return;
     this.loading = true;
     this.requests.add(this.scoped(headers => this.http.get<ClientDoc[]>(`${environment.apiUrl}/client/${this.clientId}/documents`, { headers })).subscribe({
       next: docs => { this.setDocuments(docs); this.loading = false; },
@@ -151,6 +162,7 @@ export class ClientDocumentsComponent implements OnChanges, OnDestroy {
   }
 
   upload(file: File, type: DocType) {
+    if (!this.canUpload) return;
     this.uploading = type;
     this.uploadQueue++;
     this.error = '';
@@ -159,12 +171,12 @@ export class ClientDocumentsComponent implements OnChanges, OnDestroy {
     fd.append('documentType', type);
     this.requests.add(this.scoped(headers => this.http.post<ClientDoc>(`${environment.apiUrl}/client/${this.clientId}/documents`, fd, { headers })).subscribe({
       next: (doc) => {
-        this.setDocuments([doc, ...this.docs.filter(old => type === 'autre' || old.documentType !== type)]);
+        if (this.canView) this.setDocuments([doc, ...this.docs.filter(old => type === 'autre' || old.documentType !== type)]);
         this.uploadQueue--;
         if (this.uploadQueue === 0) this.uploading = null;
       },
       error: (err) => {
-        this.error = err?.error?.error || 'Upload failed';
+        this.error = err?.error?.error || err?.error?.message || 'Upload failed';
         this.uploadQueue--;
         if (this.uploadQueue === 0) this.uploading = null;
       },
@@ -172,7 +184,8 @@ export class ClientDocumentsComponent implements OnChanges, OnDestroy {
   }
 
   delete(doc: ClientDoc) {
-    if (!confirm(`Delete "${doc.originalName}"?`)) return;
+    if (!this.canArchive) return;
+    if (!confirm(this.workspace ? this.translation.translate('archiveDocumentConfirm') : `Delete "${doc.originalName}"?`)) return;
     this.requests.add(this.scoped(headers => this.http.delete(`${environment.apiUrl}/client/${this.clientId}/documents/${doc.id}`, { headers })).subscribe({
       next: () => { this.setDocuments(this.docs.filter(d => d.id !== doc.id)); },
       error: () => { this.error = 'Delete failed'; },
@@ -180,6 +193,7 @@ export class ClientDocumentsComponent implements OnChanges, OnDestroy {
   }
 
   openModal(type: DocType) {
+    if (!this.canUpload && !this.canUpdateExpiration) return;
     this.editingType = type;
     this.editExpiration = this.currentExpiration(type);
     this.saveError = '';
@@ -196,7 +210,7 @@ export class ClientDocumentsComponent implements OnChanges, OnDestroy {
   }
 
   saveExpiration() {
-    if (!this.editingType || !this.editExpiration) return;
+    if (!this.canUpdateExpiration || !this.editingType || !this.editExpiration) return;
     const field = EXPIRATION_FIELD[this.editingType];
     if (!field) return;
     this.saving = true;
@@ -219,6 +233,7 @@ export class ClientDocumentsComponent implements OnChanges, OnDestroy {
   }
 
   openFile(doc: ClientDoc): void {
+    if (!this.canView) return;
     const path = `/api/client/${this.clientId}/documents/${doc.id}/download`;
     if (doc.url !== path) { this.error = 'Invalid document'; return; }
     this.requests.add(this.media.fetch(path, this.workspace).subscribe({

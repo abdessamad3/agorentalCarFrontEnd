@@ -26,7 +26,7 @@ describe('Private customer document rendering', () => {
     await TestBed.configureTestingModule({
       imports: [ClientDocumentsComponent],
       providers: [provideHttpClient(withInterceptors([jwtInterceptor])), provideHttpClientTesting(), provideRouter([]),
-        { provide: AuthService, useValue: { loggedOut$: loggedOut.asObservable(), getToken: () => 'private-test-token',
+        { provide: AuthService, useValue: { sessionChanged$: loggedOut.asObservable(), getToken: () => 'private-test-token',
           isSessionExpired: () => false, updateActivity: () => undefined, getRefreshToken: () => null } }],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
@@ -36,6 +36,7 @@ describe('Private customer document rendering', () => {
     component = fixture.componentInstance;
     fixture.componentRef.setInput('clientId', 42);
     fixture.componentRef.setInput('workspace', scope);
+    fixture.componentRef.setInput('capabilities', { view: true, upload: true, archive: true, updateExpiration: true });
     fixture.detectChanges();
   });
   afterEach(() => { fixture.destroy(); http.verify({ ignoreCancelled: true }); });
@@ -117,6 +118,28 @@ describe('Private customer document rendering', () => {
   it('fails closed for an invalid selected workspace without sending an unscoped list request', () => {
     const pending = http.expectOne(list);fixture.componentRef.setInput('workspace', { companyId: 7, agencyId: 0 });fixture.detectChanges();
     expect(pending.cancelled).toBeTrue();expect(component.error).toBe('Failed to load documents');expect(component.docs).toEqual([]);http.expectNone(() => true);
+  });
+  it('keeps a document viewer read-only and refuses direct mutation method calls', () => {
+    http.expectOne(list).flush([]);fixture.componentRef.setInput('capabilities', { view: true, upload: false, archive: false, updateExpiration: false });fixture.detectChanges();http.expectOne(list).flush([doc]);http.expectOne(doc.displayImage.url).flush(new Blob(['image'], { type: 'image/webp' }));fixture.detectChanges();
+    const confirmation = spyOn(window, 'confirm');component.upload(new File(['image'], 'new.png'), 'cin');component.delete(component.docs[0]);component.openModal('cin');component.editingType = 'cin';component.editExpiration = '2029-01-01';component.saveExpiration();expect(confirmation).not.toHaveBeenCalled();http.expectNone(req => req.method !== 'GET');expect(fixture.nativeElement.querySelector('.cd-manage-btn')).toBeNull();expect(fixture.nativeElement.querySelector('app-btn[variant="icon-delete"]')).toBeNull();
+  });
+  it('fails closed when a scoped parent supplies no capabilities', () => {
+    const pending = http.expectOne(list);fixture.componentRef.setInput('capabilities', undefined);fixture.detectChanges();expect(pending.cancelled).toBeTrue();expect(component.canView).toBeFalse();expect(component.canUpload).toBeFalse();expect(component.docs).toEqual([]);http.expectNone(() => true);
+  });
+  it('allows an upload-only grant without requesting or displaying private document bytes', () => {
+    const pending = http.expectOne(list);fixture.componentRef.setInput('capabilities', { view: false, upload: true, archive: false, updateExpiration: false });fixture.detectChanges();expect(pending.cancelled).toBeTrue();http.expectNone(req => req.method === 'GET');
+    component.upload(new File(['image'], 'new.heic'), 'cin');http.expectOne(list).flush(doc);expect(component.docs).toEqual([]);expect(component.previewUrls).toEqual({});http.expectNone(req => req.responseType === 'blob');
+  });
+  it('revokes bytes and cancels pending downloads when document viewing permission is removed', () => {
+    http.expectOne(list).flush([doc]);http.expectOne(doc.displayImage.url).flush(new Blob(['image'], { type: 'image/webp' }));component.openFile(component.docs[0]);const pending = http.expectOne(original);
+    fixture.componentRef.setInput('capabilities', { view: false, upload: false, archive: false, updateExpiration: false });fixture.detectChanges();expect(pending.cancelled).toBeTrue();expect(revokeUrl).toHaveBeenCalledWith('blob:private-document-test');expect(component.docs).toEqual([]);http.expectNone(() => true);
+  });
+  it('keeps the existing legacy document flow only when no workspace or explicit policy is supplied', () => {
+    const pending = http.expectOne(list);fixture.componentRef.setInput('workspace', undefined);fixture.componentRef.setInput('capabilities', undefined);fixture.detectChanges();expect(pending.cancelled).toBeTrue();const legacy = http.expectOne(list);expect(legacy.request.headers.has('X-Company-ID')).toBeFalse();legacy.flush([]);expect(component.canView).toBeTrue();expect(component.canUpload).toBeTrue();
+  });
+  it('archives an explicitly permitted document with the current scope and releases its displayed bytes', () => {
+    http.expectOne(list).flush([doc]);http.expectOne(doc.displayImage.url).flush(new Blob(['image'], { type: 'image/webp' }));spyOn(window, 'confirm').and.returnValue(true);
+    component.delete(component.docs[0]);const request = http.expectOne(`${list}/9`);expect(request.request.method).toBe('DELETE');expect(request.request.headers.get('X-Company-ID')).toBe('7');expect(request.request.headers.get('X-Agency-ID')).toBe('11');request.flush({});expect(component.docs).toEqual([]);expect(revokeUrl).toHaveBeenCalledWith('blob:private-document-test');
   });
 
 });
