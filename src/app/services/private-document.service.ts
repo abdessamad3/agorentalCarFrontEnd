@@ -22,7 +22,7 @@ export class PrivateDocumentService {
   fetch(path: string, scope?: PrivateDocumentScope): Observable<Blob> {
     return defer(() => {
       // Only server-relative, known private document endpoints. No external URL can receive JWTs.
-      if (!/^\/api\/(?:client\/[1-9]\d*\/documents|expenses\/[1-9]\d*\/attachments|workspaces\/vehicle-financing\/[1-9]\d*\/documents)\/[1-9]\d*\/download(?:\?variant=display)?$/.test(path)) {
+      if (!/^\/api\/(?:client\/[1-9]\d*\/documents|expenses\/[1-9]\d*\/attachments|workspaces\/vehicle-financing\/[1-9]\d*\/documents|workspaces\/vehicles\/[1-9]\d*\/images)\/[1-9]\d*\/download(?:\?variant=display)?$/.test(path)) {
         throw new Error('Invalid private document URL');
       }
       const server = environment.apiUrl.replace(/\/api\/?$/, '');

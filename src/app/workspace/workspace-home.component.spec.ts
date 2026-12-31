@@ -46,4 +46,13 @@ describe('Live company and agency chooser', () => {
   it('does not discover tenant companies for a platform administrator', () => {
     entry.snapshot.status = 'platform';fixture = TestBed.createComponent(WorkspaceHomeComponent);fixture.detectChanges();http.expectNone('/api/workspaces');expect(fixture.nativeElement.querySelector('.selectors')).toBeNull();
   });
+  it('opens the actual vehicle detail/gallery with the row agency and removes it when switching companies', () => {
+    start();fixture.componentInstance.company('7');agency();
+    http.expectOne(req => req.url === '/api/voiture').flush({ data: [{ id: 42, bureau: 11, marque: 'Car', modele: 'One' }], meta: { ...meta, total: 1 } });fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.results tbody button') as HTMLButtonElement).click();fixture.detectChanges();
+    const vehicle = http.expectOne('/api/voiture/42');expect(vehicle.request.headers.get('X-Agency-ID')).toBe('11');
+    const photos = http.expectOne(req => req.url === '/api/workspaces/vehicles/42/images');expect(photos.request.headers.get('X-Company-ID')).toBe('7');
+    fixture.componentInstance.company('8');fixture.detectChanges();expect(vehicle.cancelled).toBeTrue();expect(photos.cancelled).toBeTrue();expect(fixture.nativeElement.querySelector('app-workspace-vehicle-detail')).toBeNull();
+    agency(8);http.expectOne(req => req.url === '/api/voiture').flush({ data: [], meta });
+  });
 });
