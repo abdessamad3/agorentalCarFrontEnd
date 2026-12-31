@@ -2,6 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Subject } from 'rxjs';
+import { By } from '@angular/platform-browser';
+import { WorkspacePriceReviewComponent } from './workspace-price-review.component';
 import { WorkspaceRentalDetailComponent } from './workspace-rental-detail.component';
 import { WorkspaceContextService } from '../services/workspace-context.service';
 import { AuthService } from '../services/auth.service';
@@ -51,5 +53,11 @@ describe('Scoped rental detail and retained quote visibility', () => {
   });
   it('ignores malformed quote currency or amount instead of inventing a default', () => {
     start(all).flush({ ...rental, acceptedPrice: { ...accepted, snapshot: { ...accepted.snapshot, quote: { estimatedTotal: null, currency: 'unknown' } } } });expect(fixture.componentInstance.acceptedQuote).toBeNull();
+  });
+  it('accepts a reviewed price through the real child component and reloads the current pending agreement', () => {
+    const pending = { ...rental, draftVersion: 1, reservationStatus: 'pending', pricingStatus: 'review_required', amountsVisible: false, acceptedPrice: undefined, client: { ...rental.client, id: 1 }, voiture: { ...rental.voiture, id: 2 } };
+    start([...all, 'rental.update', 'rental.price_accept']).flush(pending);fixture.detectChanges();const widget = fixture.debugElement.query(By.directive(WorkspacePriceReviewComponent)).componentInstance as WorkspacePriceReviewComponent;widget.preview();
+    const review = { reservationId: 42, draftVersion: 1, request: { clientId: 1, vehicleId: 2, dateDebut: '2027-01-02T10:00:00+01:00', dateFin: '2027-01-04T10:00:00+01:00', lieuLivraison: null, lieuRetour: null }, policySnapshot: { companyVersion: 0, agencyVersion: 0, effective: { timezone: 'Africa/Casablanca' } }, quote: { status: 'review_required', basis: 'policy_and_seasonal_booking', currency: 'MAD', baseDailyPrice: '250.00', estimatedTotal: '500.00', fullDays: 2, dailyUnits: [ { start: '2027-01-02T10:00:00+01:00', end: '2027-01-03T10:00:00+01:00', dailyPrice: '250.00', rule: null }, { start: '2027-01-03T10:00:00+01:00', end: '2027-01-04T10:00:00+01:00', dailyPrice: '250.00', rule: null } ], extraHours: { enabled: false, chargedHours: 0, hourlyPrice: '0.00', amount: '0.00', dailyCap: null }, policyChecksPassed: true, policyViolations: [] } };
+    http.expectOne('/api/reservation/42/pricing-preview').flush(review);widget.reason = 'Reviewed price';widget.accept();const proof = { id: 9, companyId: 7, agencyId: 11, status: 'accepted_pending_confirmation', acceptedAt: accepted.acceptedAt, reason: 'Reviewed price', snapshot: review };http.expectOne('/api/reservation/42/accept-price').flush(proof);http.expectOne('/api/reservation/42').flush({ ...pending, draftVersion: 2, pricingStatus: 'accepted_pending_confirmation', acceptedPrice: proof });fixture.detectChanges();expect(fixture.componentInstance.acceptedQuote?.amount).toBe(500);expect(fixture.componentInstance.rental.reservationStatus).toBe('pending');expect(fixture.componentInstance.financial).toBeFalse();http.expectNone(req => req.method === 'POST');
   });
 });

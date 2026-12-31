@@ -9,6 +9,22 @@ interface Translations { [key: string]: { [key: string]: string } }
 export class TranslationService {
   private translations: Translations = {
     en: {
+      workspaceReviewPrice: "Review booking price",
+      workspacePreviewPrice: "Preview price",
+      workspacePriceReviewHelp: "Review the server quote before accepting. This does not confirm the rental, record a call or collect payment.",
+      workspaceFullDays: "Full days",
+      workspaceExtraHours: "Booking extra hours",
+      workspaceHoursDisabled: "Additional-hour charges are disabled; full days remain charged.",
+      workspaceDailyBreakdown: "Daily price breakdown",
+      workspaceReviewReason: "Reason for accepting this price",
+      workspaceAcceptPrice: "Accept reviewed price",
+      workspaceInvalidQuote: "The quote could not be verified. Reload it before accepting.",
+      workspaceMinimumDaysViolation: "The selected duration is shorter than the company minimum.",
+      workspaceAdvanceViolation: "The start time does not meet the company advance-booking rule.",
+      workspacePolicyViolation: "The company booking rules need review.",
+      workspaceDailyCap: "Daily cap",
+      workspaceSeasonalApplied: "Seasonal rate applied",
+
       workspaceNewRequest: "New rental request",
       workspacePendingHelp: "This creates a pending request. Price review and customer confirmation are separate; no payment is recorded.",
       workspaceCompanyTime: "Enter dates and times in the company’s local time.",
@@ -1107,6 +1123,22 @@ export class TranslationService {
     },
 
     fr: {
+      workspaceReviewPrice: "Vérifier le prix de réservation",
+      workspacePreviewPrice: "Prévisualiser le prix",
+      workspacePriceReviewHelp: "Vérifiez le devis du serveur avant de l’accepter. Cette action ne confirme pas la location, ne consigne aucun appel et n’enregistre aucun paiement.",
+      workspaceFullDays: "Jours complets",
+      workspaceExtraHours: "Heures supplémentaires de réservation",
+      workspaceHoursDisabled: "Heures supplémentaires désactivées ; les jours complets restent facturés.",
+      workspaceDailyBreakdown: "Détail des prix par jour",
+      workspaceReviewReason: "Motif d’acceptation du prix",
+      workspaceAcceptPrice: "Accepter le prix vérifié",
+      workspaceInvalidQuote: "Impossible de vérifier le devis. Rechargez-le avant de l’accepter.",
+      workspaceMinimumDaysViolation: "La durée choisie est inférieure au minimum de la société.",
+      workspaceAdvanceViolation: "Le départ ne respecte pas le délai de réservation de la société.",
+      workspacePolicyViolation: "Les règles de réservation de la société doivent être vérifiées.",
+      workspaceDailyCap: "Plafond journalier",
+      workspaceSeasonalApplied: "Tarif saisonnier appliqué",
+
       workspaceNewRequest: "Nouvelle demande de location",
       workspacePendingHelp: "La demande reste en attente. La vérification du prix et la confirmation du client sont séparées ; aucun paiement n’est enregistré.",
       workspaceCompanyTime: "Saisissez les dates et heures dans l’heure locale de la société.",
@@ -2172,6 +2204,22 @@ export class TranslationService {
     },
 
     ar: {
+      workspaceReviewPrice: "مراجعة ثمن الحجز",
+      workspacePreviewPrice: "معاينة الثمن",
+      workspacePriceReviewHelp: "راجع عرض السيرفر قبل قبوله. هذه العملية لا تؤكد الكراء ولا تسجل اتصالاً أو أداءً.",
+      workspaceFullDays: "الأيام الكاملة",
+      workspaceExtraHours: "الساعات الزائدة في الحجز",
+      workspaceHoursDisabled: "حساب الساعات الزائدة معطل، والأيام الكاملة تبقى محسوبة.",
+      workspaceDailyBreakdown: "تفاصيل الثمن حسب الأيام",
+      workspaceReviewReason: "سبب قبول هذا الثمن",
+      workspaceAcceptPrice: "قبول الثمن بعد المراجعة",
+      workspaceInvalidQuote: "تعذر التحقق من عرض الثمن. أعد تحميله قبل القبول.",
+      workspaceMinimumDaysViolation: "المدة المختارة أقل من الحد الأدنى للشركة.",
+      workspaceAdvanceViolation: "وقت البداية لا يوافق مهلة الحجز المعتمدة للشركة.",
+      workspacePolicyViolation: "قواعد الحجز الخاصة بالشركة تحتاج للمراجعة.",
+      workspaceDailyCap: "سقف ثمن اليوم",
+      workspaceSeasonalApplied: "تم تطبيق الثمن الموسمي",
+
       workspaceNewRequest: "طلب كراء جديد",
       workspacePendingHelp: "يُحفظ الطلب في الانتظار. مراجعة الثمن وتأكيد الزبون مرحلتان منفصلتان، ولا يُسجّل أي أداء.",
       workspaceCompanyTime: "أدخل التواريخ والساعات بالتوقيت المحلي للشركة.",
