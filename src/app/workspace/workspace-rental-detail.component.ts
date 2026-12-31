@@ -2,6 +2,7 @@ import { Component, Input, OnChanges, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Subscription, skip } from 'rxjs';
+import { WorkspaceRentalFollowUpsComponent } from './workspace-rental-follow-ups.component';
 import { WorkspacePriceReviewComponent } from './workspace-price-review.component';
 import { TranslatePipe } from '../pipes/translate.pipe';
 import { PrivateDocumentScope, PrivateDocumentService } from '../services/private-document.service';
@@ -12,7 +13,7 @@ const text = (value: unknown) => typeof value === 'string' ? value : '';
 const money = (value: unknown): number | null => (typeof value === 'number' || typeof value === 'string') && value !== '' && Number.isFinite(Number(value)) ? Number(value) : null;
 
 @Component({
-  selector: 'app-workspace-rental-detail', standalone: true, imports: [CommonModule, TranslatePipe, WorkspacePriceReviewComponent],
+  selector: 'app-workspace-rental-detail', standalone: true, imports: [CommonModule, TranslatePipe, WorkspacePriceReviewComponent, WorkspaceRentalFollowUpsComponent],
   template: `
     <section class="rental-detail" [attr.aria-busy]="loading">
       <h2>{{ 'reservations' | translate }} #{{ rentalId }}</h2><p *ngIf="loading" role="status">{{ 'loading' | translate }}</p><p *ngIf="error" role="alert">{{ error | translate }}</p>
@@ -21,6 +22,7 @@ const money = (value: unknown): number | null => (typeof value === 'number' || t
           <div *ngIf="customerName"><dt>{{ 'clients' | translate }}</dt><dd>{{ customerName }}<small>{{ rental.client?.telephone }}</small></dd></div><div *ngIf="carName"><dt>{{ 'myCars' | translate }}</dt><dd>{{ carName }}<small>{{ rental.voiture?.immatriculation }}</small></dd></div>
         </dl>
         <app-workspace-price-review [rental]="rental" [scope]="scope" (accepted)="ngOnChanges()"></app-workspace-price-review>
+        <app-workspace-rental-follow-ups [rental]="rental" [scope]="scope" (changed)="ngOnChanges()"></app-workspace-rental-follow-ups>
         <dl *ngIf="financial"><div><dt>{{ 'paymentStatus' | translate }}</dt><dd>{{ status(rental.paymentStatus) | translate }}</dd></div><div><dt>{{ 'totalAmount' | translate }}</dt><dd>{{ total === null ? '—' : (total | number:'1.2-2') }}</dd></div><div><dt>{{ 'amountPaid' | translate }}</dt><dd>{{ paid === null ? '—' : (paid | number:'1.2-2') }}</dd></div></dl>
         <section *ngIf="acceptedQuote" class="accepted"><h3>{{ 'workspaceAcceptedQuote' | translate }}</h3><p>{{ acceptedQuote.amount | number:'1.2-2' }} {{ acceptedQuote.currency }}</p><small>{{ acceptedQuote.at }}</small></section>
       </ng-container>

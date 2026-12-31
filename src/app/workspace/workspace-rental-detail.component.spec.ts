@@ -3,6 +3,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Subject } from 'rxjs';
 import { By } from '@angular/platform-browser';
+import { WorkspaceRentalFollowUpsComponent } from './workspace-rental-follow-ups.component';
+import { WorkspaceRentalConfirmationComponent } from './workspace-rental-confirmation.component';
 import { WorkspacePriceReviewComponent } from './workspace-price-review.component';
 import { WorkspaceRentalDetailComponent } from './workspace-rental-detail.component';
 import { WorkspaceContextService } from '../services/workspace-context.service';
@@ -60,4 +62,17 @@ describe('Scoped rental detail and retained quote visibility', () => {
     const review = { reservationId: 42, draftVersion: 1, request: { clientId: 1, vehicleId: 2, dateDebut: '2027-01-02T10:00:00+01:00', dateFin: '2027-01-04T10:00:00+01:00', lieuLivraison: null, lieuRetour: null }, policySnapshot: { companyVersion: 0, agencyVersion: 0, effective: { timezone: 'Africa/Casablanca' } }, quote: { status: 'review_required', basis: 'policy_and_seasonal_booking', currency: 'MAD', baseDailyPrice: '250.00', estimatedTotal: '500.00', fullDays: 2, dailyUnits: [ { start: '2027-01-02T10:00:00+01:00', end: '2027-01-03T10:00:00+01:00', dailyPrice: '250.00', rule: null }, { start: '2027-01-03T10:00:00+01:00', end: '2027-01-04T10:00:00+01:00', dailyPrice: '250.00', rule: null } ], extraHours: { enabled: false, chargedHours: 0, hourlyPrice: '0.00', amount: '0.00', dailyCap: null }, policyChecksPassed: true, policyViolations: [] } };
     http.expectOne('/api/reservation/42/pricing-preview').flush(review);widget.reason = 'Reviewed price';widget.accept();const proof = { id: 9, companyId: 7, agencyId: 11, status: 'accepted_pending_confirmation', acceptedAt: accepted.acceptedAt, reason: 'Reviewed price', snapshot: review };http.expectOne('/api/reservation/42/accept-price').flush(proof);http.expectOne('/api/reservation/42').flush({ ...pending, draftVersion: 2, pricingStatus: 'accepted_pending_confirmation', acceptedPrice: proof });fixture.detectChanges();expect(fixture.componentInstance.acceptedQuote?.amount).toBe(500);expect(fixture.componentInstance.rental.reservationStatus).toBe('pending');expect(fixture.componentInstance.financial).toBeFalse();http.expectNone(req => req.method === 'POST');
   });
+  it('records actual customer approval, reloads its version, then explicitly confirms and refreshes without payment', () => {
+    const pending = { ...rental, draftVersion: 2, reservationStatus: 'pending', pricingStatus: 'accepted_pending_confirmation', amountsVisible: false, acceptedPrice: { ...accepted, status: 'accepted_pending_confirmation' } };
+    start([...all, 'rental.follow_up_view', 'rental.follow_up_record', 'rental.customer_validate', 'rental.confirm']).flush(pending);fixture.detectChanges();
+    let calls = fixture.debugElement.query(By.directive(WorkspaceRentalFollowUpsComponent)).componentInstance as WorkspaceRentalFollowUpsComponent;
+    calls.load();http.expectOne(r => r.url === '/api/reservation/42/follow-ups' && r.method === 'GET').flush({ data: [], latestDecision: null, requestVersion: 2, meta: { total: 0, page: 1, limit: 20 } });
+    calls.outcome = 'customer_approved';calls.record();const decision = { id: 5, actorUserId: 10, requestVersion: 3, outcome: 'customer_approved', notes: null, acceptedPriceId: 9, occurredAt: '2026-12-31T09:00:00+00:00', nextFollowUpAt: null, createdAt: '2026-12-31T09:00:00+00:00' };
+    http.expectOne(r => r.url === '/api/reservation/42/follow-ups' && r.method === 'POST').flush(decision);http.expectOne('/api/reservation/42').flush({ ...pending, draftVersion: 3 });fixture.detectChanges();
+    calls = fixture.debugElement.query(By.directive(WorkspaceRentalFollowUpsComponent)).componentInstance;calls.load();http.expectOne(r => r.url === '/api/reservation/42/follow-ups' && r.method === 'GET').flush({ data: [decision], latestDecision: decision, requestVersion: 3, meta: { total: 1, page: 1, limit: 20 } });fixture.detectChanges();
+    const confirmation = fixture.debugElement.query(By.directive(WorkspaceRentalConfirmationComponent)).componentInstance as WorkspaceRentalConfirmationComponent;expect(confirmation.eligible).toBeTrue();http.expectNone('/api/reservation/42/confirm');confirmation.reason = 'Customer approved';confirmation.confirm();
+    const req = http.expectOne('/api/reservation/42/confirm');expect(req.request.body).toEqual({ expectedVersion: 3, acceptedPriceId: 9, customerDecisionId: 5, reason: 'Customer approved' });req.flush({ id: 8, reservationId: 42, status: 'confirmed', sourceVersion: 3, requestVersion: 4, reason: 'Customer approved', agreedTotal: '500.00', acceptedPriceId: 9, customerDecisionId: 5 });
+    http.expectOne('/api/reservation/42').flush({ ...pending, draftVersion: 4, reservationStatus: 'confirmed', pricingStatus: 'confirmed' });fixture.detectChanges();expect(fixture.componentInstance.rental.reservationStatus).toBe('confirmed');expect(fixture.componentInstance.financial).toBeFalse();http.expectNone(r => r.method === 'POST');
+  });
+
 });

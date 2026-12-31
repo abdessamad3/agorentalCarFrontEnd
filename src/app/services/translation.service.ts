@@ -9,6 +9,27 @@ interface Translations { [key: string]: { [key: string]: string } }
 export class TranslationService {
   private translations: Translations = {
     en: {
+      workspaceConfirmRental: "Confirm rental",
+      workspaceConfirmHelp: "Confirm the saved quote approved by the customer. Vehicle availability and company rules are checked again. This records neither pickup nor payment.",
+      workspaceConfirmReason: "Reason for confirmation",
+
+      workspaceCallRecords: "Call follow-up records",
+      workspaceCallHelp: "Record the employee’s completed call and the customer’s actual answer. This does not call anyone or confirm the rental.",
+      workspaceLoadCalls: "Load / refresh calls",
+      workspaceRecordedBy: "Recorded by",
+      workspaceNextCall: "Next call",
+      workspaceLatestDecision: "Latest customer decision",
+      workspaceRecordCall: "Record completed call",
+      workspaceCallOutcome: "Call result",
+      workspaceDeviceTime: "Times use your device timezone",
+      workspaceCallNow: "The call time is recorded now by the server.",
+      workspaceCallReload: "Reload calls before another attempt. If the request changed, its detail will refresh.",
+      workspaceCall_no_answer: "No answer",
+      workspaceCall_callback_requested: "Asked for a callback",
+      workspaceCall_information: "Information exchanged",
+      workspaceCall_customer_approved: "Customer approved this quote",
+      workspaceCall_customer_declined: "Customer declined",
+
       workspaceReviewPrice: "Review booking price",
       workspacePreviewPrice: "Preview price",
       workspacePriceReviewHelp: "Review the server quote before accepting. This does not confirm the rental, record a call or collect payment.",
@@ -1123,6 +1144,27 @@ export class TranslationService {
     },
 
     fr: {
+      workspaceConfirmRental: "Confirmer la réservation",
+      workspaceConfirmHelp: "Confirmez le devis conservé et approuvé par le client. La disponibilité et les règles sont revérifiées. Aucun départ ni paiement n’est enregistré.",
+      workspaceConfirmReason: "Motif de confirmation",
+
+      workspaceCallRecords: "Suivi des appels",
+      workspaceCallHelp: "Consignez l’appel effectué par l’employé et la réponse réelle du client. Aucun appel ni confirmation automatique.",
+      workspaceLoadCalls: "Charger / actualiser les appels",
+      workspaceRecordedBy: "Enregistré par",
+      workspaceNextCall: "Prochain appel",
+      workspaceLatestDecision: "Dernière décision du client",
+      workspaceRecordCall: "Enregistrer l’appel effectué",
+      workspaceCallOutcome: "Résultat de l’appel",
+      workspaceDeviceTime: "Horaires selon le fuseau de votre appareil",
+      workspaceCallNow: "L’heure de l’appel est enregistrée maintenant par le serveur.",
+      workspaceCallReload: "Rechargez les appels avant de réessayer. Le détail sera actualisé si la demande a changé.",
+      workspaceCall_no_answer: "Sans réponse",
+      workspaceCall_callback_requested: "Rappel demandé",
+      workspaceCall_information: "Informations échangées",
+      workspaceCall_customer_approved: "Le client a accepté ce devis",
+      workspaceCall_customer_declined: "Le client a refusé",
+
       workspaceReviewPrice: "Vérifier le prix de réservation",
       workspacePreviewPrice: "Prévisualiser le prix",
       workspacePriceReviewHelp: "Vérifiez le devis du serveur avant de l’accepter. Cette action ne confirme pas la location, ne consigne aucun appel et n’enregistre aucun paiement.",
@@ -2204,6 +2246,27 @@ export class TranslationService {
     },
 
     ar: {
+      workspaceConfirmRental: "تأكيد الحجز",
+      workspaceConfirmHelp: "أكد العرض المحفوظ اللي وافق عليه الزبون. السيرفر غيعاود يراجع توفر الطوموبيل وشروط الشركة. هادشي ما كيسجلش التسليم ولا الأداء.",
+      workspaceConfirmReason: "سبب تأكيد الحجز",
+
+      workspaceCallRecords: "سجل متابعة المكالمات",
+      workspaceCallHelp: "سجّل المكالمة اللي دار الموظف والجواب الحقيقي ديال الزبون. هادشي ما كيديرش اتصال ولا كيأكد الحجز.",
+      workspaceLoadCalls: "تحميل / تحديث المكالمات",
+      workspaceRecordedBy: "تسجلات من طرف",
+      workspaceNextCall: "المكالمة الجاية",
+      workspaceLatestDecision: "آخر قرار ديال الزبون",
+      workspaceRecordCall: "تسجيل المكالمة اللي دارت",
+      workspaceCallOutcome: "نتيجة المكالمة",
+      workspaceDeviceTime: "التوقيت حسب الجهاز ديالك",
+      workspaceCallNow: "السيرفر غيسجل وقت المكالمة دابا.",
+      workspaceCallReload: "حدّث سجل المكالمات قبل المحاولة من جديد. إلا تبدّل الطلب غيتحدّث التفصيل ديالو.",
+      workspaceCall_no_answer: "ما جاوبش",
+      workspaceCall_callback_requested: "طلب نعاودو نتاصلو",
+      workspaceCall_information: "تبادل المعلومات",
+      workspaceCall_customer_approved: "الزبون وافق على هاد العرض",
+      workspaceCall_customer_declined: "الزبون رفض",
+
       workspaceReviewPrice: "مراجعة ثمن الحجز",
       workspacePreviewPrice: "معاينة الثمن",
       workspacePriceReviewHelp: "راجع عرض السيرفر قبل قبوله. هذه العملية لا تؤكد الكراء ولا تسجل اتصالاً أو أداءً.",
