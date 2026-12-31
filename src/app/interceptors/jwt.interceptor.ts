@@ -4,17 +4,27 @@ import {
   HttpRequest, HttpHandlerFn
 } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { environment } from '../../environments/environment';
 import { Router } from '@angular/router';
 import { catchError, switchMap, tap, throwError, filter, take } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 
 export const SKIP_AUTH_REDIRECT = new HttpContextToken<boolean>(() => false);
 
-const isAuthRoute = (url: string) =>
-  url.includes('/auth/login') ||
-  url.includes('/auth/register') ||
-  url.includes('/auth/refresh') ||
-  url.includes('/auth/logout');
+/** Match the configured API origin and path before touching the app session. */
+function apiRoute(raw: string, base: string): string | null {
+  try {
+    const api = new URL(environment.apiUrl, base);
+    const target = new URL(raw, base);
+    const prefix = api.pathname.replace(/\/$/, '');
+    if (target.origin !== api.origin || target.username || target.password ||
+        (target.pathname !== prefix && !target.pathname.startsWith(prefix + '/'))) return null;
+    return target.pathname.slice(prefix.length);
+  } catch { return null; }
+}
+
+const isAuthRoute = (path: string) => /^\/auth\/(?:login|register|refresh|logout)\/?$/.test(path);
 
 /** Returns true if the JWT access token is expired (or unparseable). */
 function isTokenExpired(token: string): boolean {
@@ -31,10 +41,13 @@ function cloneWithToken(request: HttpRequest<unknown>, token: string): HttpReque
 }
 
 export const jwtInterceptor: HttpInterceptorFn = (request, next) => {
+  const route = apiRoute(request.url, inject(DOCUMENT).baseURI);
+  if (route === null) return next(request);
+
   const authService = inject(AuthService);
   const router      = inject(Router);
 
-  const isAuth = isAuthRoute(request.url);
+  const isAuth = isAuthRoute(route);
 
   if (!isAuth && authService.getToken() && authService.isSessionExpired()) {
     authService.logout();
