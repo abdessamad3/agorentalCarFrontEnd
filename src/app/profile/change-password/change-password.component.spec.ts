@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { ChangePasswordComponent } from './change-password.component';
+import { WorkspaceEntryService } from '../../services/workspace-entry.service';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
 import { TranslationService } from '../../services/translation.service';
@@ -17,7 +18,7 @@ describe('Personal password change flow', () => {
   beforeEach(async () => {
     auth = { sessionVersion: 1, mustChangePassword: () => true, clearMustChangePassword: jasmine.createSpy() };
     await TestBed.configureTestingModule({ imports: [ChangePasswordComponent], providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
-      { provide: AuthService, useValue: auth }, { provide: ToastService, useValue: { show: jasmine.createSpy() } }, { provide: TranslationService, useValue: { direction$: of('ltr') } }] }).compileComponents();
+      { provide: AuthService, useValue: auth }, { provide: WorkspaceEntryService, useValue: { snapshot: { user: { mustChangePassword: true } }, invalidate: jasmine.createSpy() } }, { provide: ToastService, useValue: { show: jasmine.createSpy() } }, { provide: TranslationService, useValue: { direction$: of('ltr') } }] }).compileComponents();
     http = TestBed.inject(HttpTestingController);navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);fixture = TestBed.createComponent(ChangePasswordComponent);component = fixture.componentInstance;fixture.detectChanges();
     component.form.setValue({ currentPassword: 'previous-password', newPassword: 'DifferentPass8!', confirmPassword: 'DifferentPass8!' });
   });

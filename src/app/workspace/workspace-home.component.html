@@ -1,0 +1,50 @@
+<main class="workspace">
+  <header>
+    <div><p>{{ entry.snapshot.status === 'platform' ? ('workspacePlatform' | translate) : ('workspaceTitle' | translate) }}</p><h1>{{ context.snapshot.company?.nom || 'Khdem Hani' }}</h1></div>
+    <nav><a routerLink="/change-password">{{ 'changePassword' | translate }}</a><button type="button" (click)="logout()">{{ 'logout' | translate }}</button></nav>
+  </header>
+
+  <section *ngIf="entry.snapshot.status === 'error'" role="alert"><p>{{ 'loadError' | translate }}</p><button type="button" (click)="retry()">{{ 'retry' | translate }}</button></section>
+  <section *ngIf="entry.snapshot.status === 'no_access' || context.snapshot.status === 'no_access'" role="status">{{ 'workspaceNoAccess' | translate }}</section>
+  <ng-container *ngIf="entry.snapshot.status === 'tenant'">
+    <section class="selectors" *ngIf="context.snapshot.companies.length">
+      <label>{{ 'workspaceCompany' | translate }}
+        <select [ngModel]="context.snapshot.company?.id ?? ''" (ngModelChange)="company($event)">
+          <option value="" disabled>{{ 'workspaceChooseCompany' | translate }}</option><option *ngFor="let company of context.snapshot.companies" [value]="company.id">{{ company.nom }}</option>
+        </select>
+      </label>
+      <label *ngIf="context.snapshot.agencies.length">{{ 'workspaceAgency' | translate }}
+        <select [ngModel]="context.snapshot.agency?.id ?? ''" (ngModelChange)="agency($event)">
+          <option value="" *ngIf="context.snapshot.agencies.length > 1">{{ 'workspaceAllAgencies' | translate }}</option><option *ngFor="let agency of context.snapshot.agencies" [value]="agency.id">{{ agency.nom }}</option>
+        </select>
+      </label>
+    </section>
+    <p role="status" *ngIf="context.snapshot.status === 'loading'">{{ 'loading' | translate }}</p>
+    <section role="alert" *ngIf="context.snapshot.status === 'error'"><p>{{ 'loadError' | translate }}</p><button type="button" (click)="retry()">{{ 'retry' | translate }}</button></section>
+    <ng-container *ngIf="context.snapshot.status === 'ready'">
+      <nav class="views" [attr.aria-label]="'workspaceTitle' | translate">
+        <ng-container *ngFor="let option of views"><button type="button" *ngIf="context.canRead(option.permission)" [class.active]="view === option.id" [attr.aria-pressed]="view === option.id" (click)="choose(option.id)">{{ option.label | translate }}</button></ng-container>
+      </nav>
+      <p *ngIf="!view" role="status">{{ 'workspaceNoViews' | translate }}</p>
+      <form class="filters" *ngIf="view" (ngSubmit)="load()">
+        <label>{{ 'search' | translate }}<input type="search" name="search" [(ngModel)]="search" /></label>
+        <ng-container *ngIf="view !== 'customers'">
+          <label>{{ 'workspaceFrom' | translate }}<input type="datetime-local" name="from" [(ngModel)]="from" /></label>
+          <label>{{ 'workspaceTo' | translate }}<input type="datetime-local" name="to" [(ngModel)]="to" /></label>
+          <label *ngIf="view === 'fleet'">{{ 'workspaceStatus' | translate }}<select name="availability" [(ngModel)]="availability"><option value="all">{{ 'all' | translate }}</option><option value="disponible">{{ 'workspacePeriodAvailable' | translate }}</option><option value="reservee">{{ 'booked' | translate }}</option></select></label>
+        </ng-container>
+        <button type="submit" [disabled]="loading">{{ 'search' | translate }}</button>
+      </form>
+      <p role="status" *ngIf="loading">{{ 'loading' | translate }}</p><p role="alert" *ngIf="error">{{ error | translate }}</p>
+      <section *ngIf="result" class="results">
+        <p>{{ result.total }} · {{ context.snapshot.agency?.nom || ('workspaceAllAgencies' | translate) }}</p>
+        <p *ngIf="!result.rows.length">{{ 'noData' | translate }}</p>
+        <div class="table-scroll" *ngIf="result.rows.length"><table>
+          <thead><tr><th>#</th><th>{{ view === 'fleet' ? ('myCars' | translate) : view === 'customers' ? ('clients' | translate) : ('reservations' | translate) }}</th><th>{{ 'workspaceAgency' | translate }}</th><th>{{ 'workspaceStatus' | translate }}</th><th *ngIf="view === 'rentals'">{{ 'workspaceFrom' | translate }} / {{ 'workspaceTo' | translate }}</th><th *ngIf="view !== 'fleet'">{{ 'workspaceAmount' | translate }}</th></tr></thead>
+          <tbody><tr *ngFor="let row of result.rows"><td>{{ row.id }}</td><td><strong>{{ row.title }}</strong><small>{{ row.subtitle }}</small></td><td>{{ agencyName(row.agencyId) }}</td><td>{{ row.status || '—' }}</td><td *ngIf="view === 'rentals'">{{ row.from }}<br />{{ row.to }}</td><td *ngIf="view !== 'fleet'">{{ row.amount === null ? '—' : (row.amount | number:'1.2-2') }}</td></tr></tbody>
+        </table></div>
+        <nav class="pagination"><button type="button" [disabled]="result.page <= 1" (click)="load(result.page - 1)">{{ 'previous' | translate }}</button><span>{{ result.page }} / {{ result.totalPages }}</span><button type="button" [disabled]="result.page >= result.totalPages" (click)="load(result.page + 1)">{{ 'next' | translate }}</button></nav>
+      </section>
+    </ng-container>
+  </ng-container>
+</main>

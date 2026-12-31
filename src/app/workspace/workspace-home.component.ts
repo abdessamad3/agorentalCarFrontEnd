@@ -1,0 +1,65 @@
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { TranslatePipe } from '../pipes/translate.pipe';
+import { AuthService } from '../services/auth.service';
+import { WorkspaceContextService } from '../services/workspace-context.service';
+import { WorkspaceEntryService } from '../services/workspace-entry.service';
+import { WorkspacePage, WorkspaceRecordsService, WorkspaceView, workspaceViews } from '../services/workspace-records.service';
+
+@Component({
+  selector: 'app-workspace-home', standalone: true,
+  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe],
+  templateUrl: './workspace-home.component.html', styleUrl: './workspace-home.component.css',
+})
+export class WorkspaceHomeComponent implements OnInit, OnDestroy {
+  private readonly subscriptions = new Subscription();
+  private request: Subscription | null = null;
+  readonly views = Object.entries(workspaceViews).map(([id, value]) => ({ id: id as WorkspaceView, ...value }));
+  view: WorkspaceView | null = null;
+  result: WorkspacePage | null = null;
+  loading = false;
+  error = '';
+  search = '';
+  from = '';
+  to = '';
+  availability: 'all' | 'disponible' | 'reservee' = 'all';
+  constructor(public entry: WorkspaceEntryService, public context: WorkspaceContextService, private records: WorkspaceRecordsService, private auth: AuthService, private router: Router) {}
+  ngOnInit(): void {
+    if (this.entry.snapshot.status === 'tenant') this.context.discover();
+    this.subscriptions.add(this.context.state$.subscribe(state => {
+      this.request?.unsubscribe();this.result = null;this.error = '';this.loading = false;
+      this.search = '';this.from = '';this.to = '';this.availability = 'all';
+      if (state.status !== 'ready') { this.view = null;return; }
+      this.view = this.views.find(view => this.context.canRead(view.permission))?.id ?? null;
+      if (this.view) this.load();
+    }));
+  }
+  ngOnDestroy(): void { this.subscriptions.unsubscribe();this.request?.unsubscribe();this.result = null;this.context.clear(); }
+  company(id: string): void { if (id) this.context.selectCompany(Number(id)); }
+  agency(id: string): void { this.context.selectAgency(id ? Number(id) : null); }
+  choose(view: WorkspaceView): void {
+    if (!this.context.canRead(workspaceViews[view].permission)) return;
+    this.view = view;this.search = '';this.from = '';this.to = '';this.availability = 'all';this.load();
+  }
+  agencyName(id: number): string { return this.context.snapshot.agencies.find(agency => agency.id === id)?.nom ?? ''; }
+  load(page = 1): void {
+    this.request?.unsubscribe();this.result = null;this.error = '';this.loading = false;
+    if (!this.view) return;
+    if (this.view !== 'customers' && ((!!this.from !== !!this.to) || (this.from && this.to <= this.from) || (this.view === 'fleet' && this.availability !== 'all' && !this.from))) {
+      this.error = 'workspaceDateError';return;
+    }
+    this.loading = true;
+    this.request = this.records.load(this.view, { page, search: this.search, from: this.from, to: this.to, availability: this.availability }).subscribe({
+      next: result => { this.result = result;this.loading = false; },
+      error: () => { this.error = 'loadError';this.loading = false; },
+    });
+  }
+  retry(): void {
+    if (this.entry.snapshot.status === 'tenant') this.context.discover();
+    else { this.entry.invalidate();void this.router.navigateByUrl('/workspace', { onSameUrlNavigation: 'reload' }); }
+  }
+  logout(): void { this.auth.logout();void this.router.navigate(['/login']); }
+}

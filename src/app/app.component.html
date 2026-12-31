@@ -21,7 +21,7 @@
       <div *ngIf="routerLoading" class="global-loading-overlay">
         <div class="global-spinner"></div>
       </div>
-      <router-outlet></router-outlet>
+      <router-outlet *ngIf="renderRoute"></router-outlet>
     </div>
   </div>
 

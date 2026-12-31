@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, Subscription } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 const LOGO_KEY      = 'company_logo';
@@ -14,6 +14,7 @@ export interface BureauOption {
 
 @Injectable({ providedIn: 'root' })
 export class CompanyService {
+  private refresh: Subscription | null = null;
   private logoSrc     = new BehaviorSubject<string | null>(this.loadLogo());
   private companyName = new BehaviorSubject<string>(localStorage.getItem(NAME_KEY) || 'AjrCar');
   private bureauId    = new BehaviorSubject<number | null>(this.loadBureauId());
@@ -86,7 +87,8 @@ export class CompanyService {
    * anything that could change a company's identity (editing it, switching
    * bureau) so branding never relies on stale cached data. */
   refreshBureaux(): void {
-    this.http.get<any>(`${environment.apiUrl}/bureau`).subscribe({
+    this.refresh?.unsubscribe();
+    this.refresh = this.http.get<any>(`${environment.apiUrl}/bureau`).subscribe({
       next: (res) => {
         const list = Array.isArray(res) ? res : (res?.data ?? []);
         this.setBureaux(list.map((b: any) => ({
@@ -97,8 +99,14 @@ export class CompanyService {
             ? (String(b.companyLogo).startsWith('http') ? b.companyLogo : `${environment.serverUrl}${b.companyLogo}`)
             : null,
         })));
-      }
+      }, error: () => {}
     });
+  }
+
+  clear(): void {
+    this.refresh?.unsubscribe();this.refresh = null;
+    [LOGO_KEY, NAME_KEY, BUREAU_ID_KEY].forEach(key => localStorage.removeItem(key));
+    this.bureauxList.next([]);this.bureauId.next(null);this.logoSrc.next(null);this.companyName.next('Khdem Hani');
   }
 
   /** Branding reflects whichever company owns the currently active bureau.

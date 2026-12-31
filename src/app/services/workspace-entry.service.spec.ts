@@ -13,7 +13,7 @@ describe('Fresh workspace entry', () => {
   let token: string | null;
   let auth: { sessionVersion: number; getToken: () => string | null; sessionChanged$: Subject<void> };
   let context: { clear: jasmine.Spy };
-  const self = (extra = {}) => ({ id: 8, roles: ['ROLE_USER'], workspaceMode: false, scopedAccessEnabled: false, mustChangePassword: false, ...extra });
+  const self = (extra = {}) => ({ id: 8, bureau: null, roles: ['ROLE_USER'], workspaceMode: false, scopedAccessEnabled: false, mustChangePassword: false, ...extra });
   beforeEach(() => {
     changed = new Subject();token = 'current-token';
     auth = { sessionVersion: 1, getToken: () => token, sessionChanged$: changed };

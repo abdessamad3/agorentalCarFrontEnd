@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
+import { WorkspaceEntryService } from '../../services/workspace-entry.service';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
 import { TranslationService } from '../../services/translation.service';
@@ -52,6 +53,7 @@ export class ChangePasswordComponent implements OnInit, OnDestroy {
     private toast: ToastService,
     private router: Router,
     private ts: TranslationService,
+    private entry: WorkspaceEntryService,
   ) {
     this.form = this.fb.group({
       currentPassword:  ['', Validators.required],
@@ -62,7 +64,7 @@ export class ChangePasswordComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.subscriptions.add(this.ts.direction$.subscribe(d => this.dir = d));
-    this.isForcedChange = this.auth.mustChangePassword();
+    this.isForcedChange = this.entry.snapshot.user?.mustChangePassword ?? this.auth.mustChangePassword();
   }
 
   ngOnDestroy(): void { this.subscriptions.unsubscribe(); }
@@ -107,6 +109,7 @@ export class ChangePasswordComponent implements OnInit, OnDestroy {
       next: () => {
         if (session !== this.auth.sessionVersion) { this.form.reset(); this.loading = false; return; }
         this.auth.clearMustChangePassword();
+        this.entry.invalidate();
         this.toast.show('Password changed successfully', 'success');
         this.loading = false;
         this.router.navigate(['/dashboard']);

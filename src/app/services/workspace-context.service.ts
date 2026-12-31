@@ -1,6 +1,6 @@
 import { Injectable, OnDestroy } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { BehaviorSubject, Subscription } from 'rxjs';
+import { BehaviorSubject, Subscription, forkJoin, map } from 'rxjs';
 import { AuthService } from './auth.service';
 import { environment } from '../../environments/environment';
 
@@ -14,9 +14,10 @@ export interface WorkspaceState {
   readonly company: WorkspaceCompany | null;
   readonly agency: WorkspaceAgency | null;
   readonly authority: WorkspaceAuthority | null;
+  readonly authorities: readonly WorkspaceAuthority[];
   readonly error: 'workspace_load_failed' | 'workspace_response_invalid' | null;
 }
-const emptyState = (): WorkspaceState => ({ status: 'idle', companies: [], agencies: [], company: null, agency: null, authority: null, error: null });
+const emptyState = (): WorkspaceState => ({ status: 'idle', companies: [], agencies: [], company: null, agency: null, authority: null, authorities: [], error: null });
 
 /** Self-only discovery. Local selection never grants authority; every API enforces its own scope. */
 @Injectable({ providedIn: 'root' })
@@ -32,9 +33,9 @@ export class WorkspaceContextService implements OnDestroy {
   private publish(change: Partial<WorkspaceState>): void { this.subject.next({ ...this.snapshot, ...change }); }
   private begin(change: Partial<WorkspaceState>): void {
     this.pending.unsubscribe(); this.pending = new Subscription();
-    this.publish({ status: 'loading', agency: null, authority: null, error: null, ...change });
+    this.publish({ status: 'loading', agency: null, authority: null, authorities: [], error: null, ...change });
   }
-  private fail(invalid = false): void { this.publish({ status: 'error', company: null, agency: null, authority: null, error: invalid ? 'workspace_response_invalid' : 'workspace_load_failed' }); }
+  private fail(invalid = false): void { this.publish({ status: 'error', company: null, agency: null, authority: null, authorities: [], error: invalid ? 'workspace_response_invalid' : 'workspace_load_failed' }); }
   private options(value: unknown, companies: boolean): (WorkspaceCompany | WorkspaceAgency)[] {
     if (!Array.isArray(value)) throw new Error('Invalid workspace list');
     const seen = new Set<number>();
@@ -63,8 +64,8 @@ export class WorkspaceContextService implements OnDestroy {
       next: response => {
         try {
           const agencies = this.options(response?.data, false) as WorkspaceAgency[];
-          this.publish({ agencies, status: agencies.length ? 'ready' : 'no_access' });
-          if (agencies.length === 1) this.selectAgency(agencies[0].id);
+          this.publish({ agencies, status: agencies.length ? 'loading' : 'no_access' });
+          if (agencies.length) this.selectAgency(agencies.length === 1 ? agencies[0].id : null);
         } catch { this.fail(true); }
       }, error: () => this.fail(),
     }));
@@ -75,17 +76,40 @@ export class WorkspaceContextService implements OnDestroy {
     const agency = id === null ? null : agencies.find(row => row.id === id);
     if (agency === undefined) throw new Error('Choose a listed agency');
     this.begin({ agency });
-    if (!agency) { this.publish({ status: 'ready' }); return; }
-    this.pending.add(this.http.get<{ data: WorkspaceAuthority }>(`${environment.apiUrl}/workspaces/${company.id}/agencies/${agency.id}/access`).subscribe({
+    if (!agency) {
+      // Each agency retains its own authority; this is never a union for writes.
+      this.pending.add(forkJoin(agencies.map(row => this.http.get<{ data: unknown }>(`${environment.apiUrl}/workspaces/${company.id}/agencies/${row.id}/access`).pipe(
+        map(response => this.authority(response?.data, company.id, row.id)),
+      ))).subscribe({
+        next: authorities => this.publish({ status: 'ready', authorities }),
+        error: () => this.fail(),
+      }));
+      return;
+    }
+    this.pending.add(this.http.get<{ data: unknown }>(`${environment.apiUrl}/workspaces/${company.id}/agencies/${agency.id}/access`).subscribe({
       next: response => {
-        const data = response?.data;
-        if (!data || data.companyId !== company.id || data.bureauId !== agency.id || !Array.isArray(data.roles) || !Array.isArray(data.permissions) ||
-            !data.roles.every(role => typeof role === 'string' && /^[a-z_]+$/.test(role)) ||
-            !data.permissions.every(permission => typeof permission === 'string' && /^[a-z][a-z_.]*$/.test(permission))) { this.fail(true); return; }
-        this.publish({ status: 'ready', authority: { companyId: company.id, bureauId: agency.id, roles: [...data.roles], permissions: [...data.permissions] } });
+        try {
+          const authority = this.authority(response?.data, company.id, agency.id);
+          this.publish({ status: 'ready', authority, authorities: [authority] });
+        } catch { this.fail(true); }
       }, error: () => this.fail(),
     }));
   }
+  private authority(value: unknown, companyId: number, agencyId: number): WorkspaceAuthority {
+    const data = value as WorkspaceAuthority | null;
+    if (!data || data.companyId !== companyId || data.bureauId !== agencyId || !Array.isArray(data.roles) || !Array.isArray(data.permissions) ||
+        !data.roles.every(role => typeof role === 'string' && /^[a-z_]+$/.test(role)) ||
+        !data.permissions.every(permission => typeof permission === 'string' && /^[a-z][a-z_.]*$/.test(permission))) throw new Error('Invalid workspace authority');
+    return { companyId, bureauId: agencyId, roles: [...data.roles], permissions: [...data.permissions] };
+  }
+  /** Read navigation only; selected-agency writes still use allows()/headers(true). */
+  canRead(permission: 'vehicle.view' | 'customer.view' | 'rental.view'): boolean {
+    return this.snapshot.status === 'ready' && this.snapshot.authorities.some(authority => authority.permissions.includes(permission));
+  }
+  allowsInAgency(permission: string, agencyId: number): boolean {
+    return this.snapshot.status === 'ready' && this.snapshot.authorities.some(authority => authority.bureauId === agencyId && authority.permissions.includes(permission));
+  }
+
   /** Aggregate reads carry company scope. Mutations must explicitly requireAgency. */
   headers(requireAgency = false): HttpHeaders {
     const state = this.snapshot;

@@ -9,6 +9,21 @@ interface Translations { [key: string]: { [key: string]: string } }
 export class TranslationService {
   private translations: Translations = {
     en: {
+      workspaceTitle: "Workspace",
+      workspaceChooseCompany: "Choose your company",
+      workspaceAllAgencies: "All permitted agencies",
+      workspaceAgency: "Agency",
+      workspaceCompany: "Company",
+      workspaceNoAccess: "No workspace access is available. Contact your administrator.",
+      workspaceNoViews: "No list is available with your current permissions.",
+      workspacePlatform: "Platform administration",
+      workspaceDateError: "Choose both dates, with the end after the start.",
+      workspacePeriodAvailable: "Available for the whole period",
+      workspaceAmount: "Amount",
+      workspaceStatus: "Status",
+      workspaceFrom: "From",
+      workspaceTo: "To",
+
       // Nav
       logo: 'AjrCar', dashboard: 'Dashboard', myCars: 'My Cars', inspection3D: '3D Inspection',
       bureaus: 'Bureaus', profile: 'Profile', settings: 'Settings',
@@ -1075,6 +1090,21 @@ export class TranslationService {
     },
 
     fr: {
+      workspaceTitle: "Espace de travail",
+      workspaceChooseCompany: "Choisissez votre société",
+      workspaceAllAgencies: "Toutes les agences autorisées",
+      workspaceAgency: "Agence",
+      workspaceCompany: "Société",
+      workspaceNoAccess: "Aucun accès disponible. Contactez votre administrateur.",
+      workspaceNoViews: "Aucune liste accessible avec vos autorisations actuelles.",
+      workspacePlatform: "Administration de la plateforme",
+      workspaceDateError: "Choisissez les deux dates, avec une fin après le début.",
+      workspacePeriodAvailable: "Disponible pendant toute la période",
+      workspaceAmount: "Montant",
+      workspaceStatus: "Statut",
+      workspaceFrom: "Du",
+      workspaceTo: "Au",
+
       logo: 'AjrCar', dashboard: 'Tableau de Bord', myCars: 'Mes Voitures', inspection3D: 'Inspection 3D',
       bureaus: 'Bureaux', profile: 'Profil', settings: 'Paramètres',
       logout: 'Déconnexion', language: 'Langue', hello: 'Bonjour',
@@ -2108,6 +2138,21 @@ export class TranslationService {
     },
 
     ar: {
+      workspaceTitle: "فضاء العمل",
+      workspaceChooseCompany: "اختر شركتك",
+      workspaceAllAgencies: "جميع الوكالات المسموح بها",
+      workspaceAgency: "الوكالة",
+      workspaceCompany: "الشركة",
+      workspaceNoAccess: "لا يوجد ولوج متاح. تواصل مع المسؤول.",
+      workspaceNoViews: "لا توجد قائمة متاحة حسب صلاحياتك الحالية.",
+      workspacePlatform: "إدارة المنصة",
+      workspaceDateError: "اختر تاريخي البداية والنهاية، والنهاية بعد البداية.",
+      workspacePeriodAvailable: "متاحة طوال الفترة",
+      workspaceAmount: "المبلغ",
+      workspaceStatus: "الحالة",
+      workspaceFrom: "من",
+      workspaceTo: "إلى",
+
       logo: 'AjrCar', dashboard: 'لوحة التحكم', myCars: 'سياراتي', inspection3D: 'فحص ثلاثي الأبعاد',
       bureaus: 'المكاتب', profile: 'الملف الشخصي', settings: 'الإعدادات',
       logout: 'تسجيل الخروج', language: 'اللغة', hello: 'مرحبا',

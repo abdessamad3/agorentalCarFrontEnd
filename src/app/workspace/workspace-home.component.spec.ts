@@ -1,0 +1,49 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { Subject } from 'rxjs';
+import { WorkspaceHomeComponent } from './workspace-home.component';
+import { AuthService } from '../services/auth.service';
+import { WorkspaceEntryService } from '../services/workspace-entry.service';
+
+describe('Live company and agency chooser', () => {
+  let fixture: ComponentFixture<WorkspaceHomeComponent>;let http: HttpTestingController;
+  let entry: { snapshot: { status: string }; invalidate: jasmine.Spy };
+  const companies = [{ id: 7, nom: 'First company', owner: true }, { id: 8, nom: 'Second company', owner: false }];
+  const meta = { page: 1, totalPages: 1, total: 0 };
+  beforeEach(async () => {
+    localStorage.clear();entry = { snapshot: { status: 'tenant' }, invalidate: jasmine.createSpy() };
+    await TestBed.configureTestingModule({ imports: [WorkspaceHomeComponent], providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+      { provide: WorkspaceEntryService, useValue: entry }, { provide: AuthService, useValue: { sessionChanged$: new Subject<void>(), logout: jasmine.createSpy() } }] }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+  });
+  afterEach(() => { fixture?.destroy();http.verify({ ignoreCancelled: true });localStorage.clear(); });
+  function start(rows = companies) { fixture = TestBed.createComponent(WorkspaceHomeComponent);fixture.detectChanges();http.expectOne('/api/workspaces').flush({ data: rows });fixture.detectChanges(); }
+  function agency(companyId = 7, permissions = ['vehicle.view']) {
+    http.expectOne(`/api/workspaces/${companyId}/agencies`).flush({ data: [{ id: companyId + 4, nom: 'Agency' }] });
+    http.expectOne(`/api/workspaces/${companyId}/agencies/${companyId + 4}/access`).flush({ data: { companyId, bureauId: companyId + 4, roles: ['staff'], permissions } });
+  }
+  it('asks which company to enter and never loads data from a cached bureau first', () => {
+    localStorage.setItem('company_bureau_id', '999');start();expect(fixture.nativeElement.textContent).toContain('First company');expect(fixture.componentInstance.result).toBeNull();http.expectNone(req => req.url === '/api/voiture');
+    fixture.componentInstance.company('7');agency();const request = http.expectOne(req => req.url === '/api/voiture');expect(request.request.headers.get('X-Agency-ID')).toBe('11');request.flush({ data: [], meta });fixture.detectChanges();expect(fixture.componentInstance.result?.total).toBe(0);
+  });
+  it('cancels the previous company list before loading the newly verified agency', () => {
+    start();fixture.componentInstance.company('7');agency();const previous = http.expectOne(req => req.url === '/api/voiture');fixture.componentInstance.company('8');expect(previous.cancelled).toBeTrue();expect(fixture.componentInstance.result).toBeNull();expect(fixture.componentInstance.context.snapshot.authority).toBeNull();
+    agency(8);const current = http.expectOne(req => req.url === '/api/voiture');expect(current.request.headers.get('X-Company-ID')).toBe('8');current.flush({ data: [], meta });
+  });
+  it('shows only server-permitted list navigation even when the company owner label is true', () => {
+    start([companies[0]]);agency(7, ['customer.view']);http.expectOne(req => req.url === '/api/client').flush({ data: [{ id: 1, bureauId: 11, nom: 'Customer', outstandingDebt: 800 }], meta: { ...meta, total: 1 } });fixture.detectChanges();
+    const tabs = fixture.nativeElement.querySelector('.views') as HTMLElement;expect(tabs.querySelectorAll('button').length).toBe(1);expect(fixture.componentInstance.view).toBe('customers');expect(fixture.componentInstance.result?.rows[0].amount).toBeNull();expect(fixture.nativeElement.textContent).not.toContain('800.00');
+  });
+  it('requires both dates for the full-period availability filter and preserves the default unfiltered list', () => {
+    start([companies[0]]);agency();const initial = http.expectOne(req => req.url === '/api/voiture');expect(initial.request.params.get('availability')).toBe('all');expect(initial.request.params.has('dateDebut')).toBeFalse();initial.flush({ data: [], meta });
+    fixture.componentInstance.availability = 'disponible';fixture.componentInstance.load();expect(fixture.componentInstance.error).toBe('workspaceDateError');http.expectNone(req => req.url === '/api/voiture');
+  });
+  it('shows a real request failure without manufacturing an empty zero-balance result', () => {
+    start([companies[0]]);agency();http.expectOne(req => req.url === '/api/voiture').flush({}, { status: 403, statusText: 'Forbidden' });fixture.detectChanges();expect(fixture.componentInstance.error).toBe('loadError');expect(fixture.componentInstance.result).toBeNull();expect(fixture.nativeElement.querySelector('[role=alert]')).toBeTruthy();
+  });
+  it('does not discover tenant companies for a platform administrator', () => {
+    entry.snapshot.status = 'platform';fixture = TestBed.createComponent(WorkspaceHomeComponent);fixture.detectChanges();http.expectNone('/api/workspaces');expect(fixture.nativeElement.querySelector('.selectors')).toBeNull();
+  });
+});

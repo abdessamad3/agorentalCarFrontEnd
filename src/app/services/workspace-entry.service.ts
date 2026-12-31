@@ -7,6 +7,7 @@ import { WorkspaceContextService } from './workspace-context.service';
 
 export interface WorkspaceSelf {
   readonly id: number;
+  readonly bureau: number | null;
   readonly roles: readonly string[];
   readonly workspaceMode: boolean;
   readonly scopedAccessEnabled: boolean;
@@ -79,10 +80,11 @@ export class WorkspaceEntryService implements OnDestroy {
     const data = (response as { data?: WorkspaceSelf } | null)?.data;
     if (!data || !Number.isSafeInteger(data.id) || data.id < 1 ||
         !Array.isArray(data.roles) || !data.roles.every(role => typeof role === 'string' && /^ROLE_[A-Z_]+$/.test(role)) ||
+        !(data.bureau === null || (Number.isSafeInteger(data.bureau) && data.bureau! > 0)) ||
         typeof data.workspaceMode !== 'boolean' || typeof data.scopedAccessEnabled !== 'boolean' || typeof data.mustChangePassword !== 'boolean') {
       throw new Error('Invalid self response');
     }
-    const user: WorkspaceSelf = { id: data.id, roles: [...data.roles], workspaceMode: data.workspaceMode, scopedAccessEnabled: data.scopedAccessEnabled, mustChangePassword: data.mustChangePassword };
+    const user: WorkspaceSelf = { id: data.id, bureau: data.bureau, roles: [...data.roles], workspaceMode: data.workspaceMode, scopedAccessEnabled: data.scopedAccessEnabled, mustChangePassword: data.mustChangePassword };
     const status = !user.roles.includes('ROLE_USER') ? 'no_access'
       : user.mustChangePassword ? 'password_required'
       : user.roles.includes('ROLE_PLATFORM_ADMIN') ? 'platform'

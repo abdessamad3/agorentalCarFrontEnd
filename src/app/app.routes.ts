@@ -16,6 +16,12 @@ export const routes: Routes = [
     canActivate: [guestGuard]
   },
 
+  {
+    path: 'workspace',
+    loadComponent: () => import('./workspace/workspace-home.component').then(m => m.WorkspaceHomeComponent),
+    canActivate: [authGuard]
+  },
+
   // ── Organisation ───────────────────────────────────────────────────────────
   {
     path: 'dashboard',

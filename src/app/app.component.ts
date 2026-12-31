@@ -1,6 +1,5 @@
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
 import { RouterOutlet, Router, NavigationStart, NavigationEnd, NavigationCancel, NavigationError } from '@angular/router';
 import { SidebarComponent } from './shared/sidebar/sidebar.component';
 import { TopHeaderComponent } from './shared/top-header/top-header.component';
@@ -10,7 +9,8 @@ import { BreadcrumbComponent } from './shared/breadcrumb/breadcrumb.component';
 import { AuthService } from './services/auth.service';
 import { ActivityTrackerService } from './services/activity-tracker.service';
 import { CompanyService } from './services/company.service';
-import { environment } from '../environments/environment';
+import { WorkspaceEntryService } from './services/workspace-entry.service';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-root',
@@ -19,7 +19,11 @@ import { environment } from '../environments/environment';
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
-export class AppComponent implements OnInit {
+export class AppComponent implements OnInit, OnDestroy {
+  private subscriptions = new Subscription();
+  private resolved = false;
+  private currentUrl = '';
+  renderRoute = false;
   isSidebarOpen = false;
   sidebarCollapsed = false;
   dir = 'ltr';
@@ -31,64 +35,46 @@ export class AppComponent implements OnInit {
   constructor(
     private translationService: TranslationService,
     private router: Router,
-    private http: HttpClient,
     private authService: AuthService,
     private activityTracker: ActivityTrackerService,
     private companyService: CompanyService,
+    private entry: WorkspaceEntryService,
   ) {
-    this.translationService.direction$.subscribe(dir => {
+    this.subscriptions.add(this.translationService.direction$.subscribe(dir => {
       this.dir = dir;
       document.documentElement.setAttribute('dir', dir);
-    });
+    }));
   }
 
   ngOnInit() {
-    if (this.authService.isAuthenticated()) {
-      this.syncCompanyBranding();
-      this.activityTracker.start();
-    }
-
-    this.router.events.subscribe(e => {
-      if (e instanceof NavigationStart) {
-        this.routerLoading = true;
-      } else if (e instanceof NavigationEnd) {
-        this.routerLoading = false;
-        const wasShown = this.showShell;
-        this.showShell = !this.authRoutes.some(r => e.urlAfterRedirects.startsWith(r))
-                       && !e.urlAfterRedirects.endsWith('/print');
-        if (!this.showShell) this.isSidebarOpen = false;
-        if (this.showShell && !wasShown) {
-          this.syncCompanyBranding();
-          this.activityTracker.start();
-        }
-      } else if (e instanceof NavigationCancel || e instanceof NavigationError) {
-        this.routerLoading = false;
+    this.subscriptions.add(this.entry.state$.subscribe(state => {
+      if (state.status === 'idle' || state.status === 'loading') this.companyService.clear();
+      if (state.status === 'legacy') {
+        this.companyService.setCurrentBureau(state.user?.bureau ?? null);
+        this.companyService.refreshBureaux();
       }
-    });
+      if (['legacy', 'tenant', 'platform', 'password_required'].includes(state.status)) this.activityTracker.start();
+      else this.activityTracker.stop();
+      this.updateVisibility();
+    }));
+    this.subscriptions.add(this.router.events.subscribe(e => {
+      if (e instanceof NavigationStart) this.routerLoading = true;
+      else if (e instanceof NavigationEnd) {
+        this.routerLoading = false;this.resolved = true;this.currentUrl = e.urlAfterRedirects.split(/[?#]/)[0];this.updateVisibility();
+      } else if (e instanceof NavigationCancel || e instanceof NavigationError) this.routerLoading = false;
+    }));
   }
+  ngOnDestroy(): void { this.subscriptions.unsubscribe();this.activityTracker.stop(); }
 
-  /**
-   * Branding (name/logo) reflects whichever company owns the active bureau —
-   * this is a multi-company platform, so there's no single global identity.
-   * Refresh the bureau list (with each one's company) on every fresh session
-   * so branding never relies on stale cached data.
-   * Bureau locking is separate: only managers/staff are pinned to one bureau
-   * (via their user), fetched from /auth/me since the admin may have assigned
-   * the bureau after this user's session/token was already created. Admins
-   * pick their own bureau via the sidebar switcher — never touched here.
-   */
-  private syncCompanyBranding(): void {
-    this.companyService.refreshBureaux();
-
-    if (!this.authService.hasAnyRole('ROLE_MANAGER', 'ROLE_STAFF')) return;
-
-    this.http.get<any>(`${environment.apiUrl}/auth/me`).subscribe({
-      next: (res) => {
-        const me = res?.data ?? res;
-        if (me?.bureau != null) this.companyService.setCurrentBureau(me.bureau);
-      },
-      error: () => {}
-    });
+  private updateVisibility(): void {
+    const status = this.entry.snapshot.status;
+    const publicRoute = this.authRoutes.includes(this.currentUrl) || this.currentUrl === '/404';
+    const password = this.currentUrl === '/change-password';
+    this.renderRoute = this.resolved && (publicRoute || status === 'legacy' ||
+      (this.currentUrl === '/workspace' && !['idle', 'loading', 'guest', 'password_required'].includes(status)) ||
+      (password && ['password_required', 'tenant', 'platform'].includes(status)));
+    this.showShell = this.renderRoute && status === 'legacy' && !publicRoute && !password && !this.currentUrl.endsWith('/print');
+    if (!this.showShell) this.isSidebarOpen = false;
   }
 
   toggleSidebar() {
