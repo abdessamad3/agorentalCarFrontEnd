@@ -26,6 +26,10 @@ export class AuthService {
   /** Emits true when a token refresh is in flight so interceptors can queue. */
   readonly refreshing$ = new BehaviorSubject<boolean>(false);
 
+  /** Identity changes invalidate tenant data; token rotation keeps the same session. */
+  private readonly sessionChangedSource = new Subject<void>();
+  readonly sessionChanged$ = this.sessionChangedSource.asObservable();
+
   /** Fires on every logout so other services can react. */
   private readonly loggedOutSource = new Subject<void>();
   readonly loggedOut$ = this.loggedOutSource.asObservable();
@@ -61,6 +65,7 @@ export class AuthService {
           } else localStorage.removeItem('autoloc_user');
           this.refreshing$.next(false);
           this.scheduleProactiveRefresh();
+          this.sessionChangedSource.next();
         }
       })
     );
@@ -219,6 +224,7 @@ export class AuthService {
     localStorage.removeItem(LAST_ACTIVITY_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
     this.refreshing$.next(false);
+    this.sessionChangedSource.next();
     if (refreshToken) {
       this.http.post(`${this.apiUrl}/auth/logout`, { refreshToken }).subscribe({ error: () => {} });
     }

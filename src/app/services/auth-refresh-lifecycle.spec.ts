@@ -72,4 +72,16 @@ describe('Refresh rotation across view/session changes', () => {
     localStorage.setItem('refresh_token', 'previous-refresh');auth.refreshAccessToken().subscribe({ error: () => undefined });mock.expectOne('/api/auth/refresh').flush({ token: 'incomplete-access' });expect(auth.getToken()).toBe(fresh);expect(auth.getRefreshToken()).toBe('previous-refresh');expect(auth.refreshing$.value).toBeFalse();
   });
 
+  it('announces new identity only after credentials are stored and leaves workspace identity unchanged on rotation', () => {
+    const observed: Array<{ session: number; token: string | null }> = [];
+    auth.sessionChanged$.subscribe(() => observed.push({ session: auth.sessionVersion, token: auth.getToken() }));
+    auth.login('staff@test.local', 'test-password').subscribe();
+    mock.expectOne('/api/auth/login').flush({ token: fresh, refreshToken: 'login-refresh' });
+    expect(observed).toEqual([{ session: 1, token: fresh }]);
+    auth.refreshAccessToken().subscribe();mock.expectOne('/api/auth/refresh').flush({ token: fresh, refreshToken: 'rotated-refresh' });
+    expect(observed.length).toBe(1);
+    auth.logout();mock.expectOne('/api/auth/logout').flush({});
+    expect(observed).toEqual([{ session: 1, token: fresh }, { session: 2, token: null }]);
+  });
+
 });

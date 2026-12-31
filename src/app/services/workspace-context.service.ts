@@ -26,7 +26,7 @@ export class WorkspaceContextService implements OnDestroy {
   private pending = new Subscription();
   private logout: Subscription;
   get snapshot(): WorkspaceState { return this.subject.value; }
-  constructor(private http: HttpClient, auth: AuthService) { this.logout = auth.loggedOut$.subscribe(() => this.clear()); }
+  constructor(private http: HttpClient, auth: AuthService) { this.logout = auth.sessionChanged$.subscribe(() => this.clear()); }
   ngOnDestroy(): void { this.clear(); this.logout.unsubscribe(); }
   clear(): void { this.pending.unsubscribe(); this.pending = new Subscription(); this.subject.next(emptyState()); }
   private publish(change: Partial<WorkspaceState>): void { this.subject.next({ ...this.snapshot, ...change }); }

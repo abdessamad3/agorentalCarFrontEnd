@@ -14,7 +14,7 @@ describe('Verified workspace context', () => {
   const agency = { id: 11, nom: 'Local' };
   const other = { id: 12, nom: 'Other' };
   beforeEach(() => {
-    logout = new Subject();TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { loggedOut$: logout.asObservable() } }] });
+    logout = new Subject();TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { sessionChanged$: logout.asObservable() } }] });
     service = TestBed.inject(WorkspaceContextService);http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => http.verify({ ignoreCancelled: true }));
