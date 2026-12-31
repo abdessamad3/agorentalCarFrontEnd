@@ -9,6 +9,22 @@ interface Translations { [key: string]: { [key: string]: string } }
 export class TranslationService {
   private translations: Translations = {
     en: {
+      workspaceFinancialAccounts: "Cash and bank accounts",
+      workspaceAccountHelp: "Each account has its own recorded balance. These are manual records, without a direct bank connection.",
+      workspaceOpenAccount: "Open an account",
+      workspaceAccountRefresh: "Refresh the directory and review existing accounts before another opening attempt.",
+      workspaceRecordedBalance: "Recorded balance",
+      workspaceSharedBankChannel: "Shared bank: this agency’s movements only; company balance is hidden.",
+      workspaceOpeningUncertain: "The opening result is uncertain. Review the directory or retry this same opening; do not enter it as a new account.",
+      workspaceRetryOpening: "Retry the same opening",
+      workspaceOpeningHelp: "Enter the actual starting funds and date. Opening funds are not rental income or a customer payment.",
+      workspaceOpeningFunds: "Actual opening funds",
+      workspaceOpeningTime: "Actual opening date and time",
+      workspaceOpeningReason: "Opening reason",
+      workspaceAccountKind: "Account kind",
+      workspaceAccountArchived: "Archived",
+      workspaceChooseFinancialAgency: "Choose an agency to view its cash and bank accounts.",
+
       workspaceChooseAccount: "Choose the receiving account",
       workspaceEffectiveAllocation: "Effective allocation to this rental",
       workspaceRentalPayments: "Rental payments",
@@ -1183,6 +1199,22 @@ export class TranslationService {
     },
 
     fr: {
+      workspaceFinancialAccounts: "Caisses et comptes bancaires",
+      workspaceAccountHelp: "Chaque compte conserve son propre solde enregistré. Saisie manuelle, sans connexion bancaire directe.",
+      workspaceOpenAccount: "Ouvrir un compte",
+      workspaceAccountRefresh: "Actualisez la liste et vérifiez les comptes existants avant une nouvelle ouverture.",
+      workspaceRecordedBalance: "Solde enregistré",
+      workspaceSharedBankChannel: "Banque partagée : mouvements de cette agence uniquement ; solde global masqué.",
+      workspaceOpeningUncertain: "Le résultat est incertain. Vérifiez la liste ou réessayez la même ouverture ; ne créez pas un autre compte pour cette opération.",
+      workspaceRetryOpening: "Réessayer la même ouverture",
+      workspaceOpeningHelp: "Indiquez les fonds et la date de départ réels. Le solde initial n’est ni une recette de location ni un paiement client.",
+      workspaceOpeningFunds: "Fonds réels à l’ouverture",
+      workspaceOpeningTime: "Date et heure réelles d’ouverture",
+      workspaceOpeningReason: "Motif de l’ouverture",
+      workspaceAccountKind: "Type de compte",
+      workspaceAccountArchived: "Archivé",
+      workspaceChooseFinancialAgency: "Choisissez une agence pour consulter ses caisses et comptes bancaires.",
+
       workspaceChooseAccount: "Choisir le compte de réception",
       workspaceEffectiveAllocation: "Affectation effective à cette réservation",
       workspaceRentalPayments: "Paiements de la réservation",
@@ -2324,6 +2356,22 @@ export class TranslationService {
     },
 
     ar: {
+      workspaceFinancialAccounts: "الصناديق والحسابات البنكية",
+      workspaceAccountHelp: "كل حساب عندو الرصيد المسجل ديالو بوحدو. هادي سجلات يدوية بلا ربط مباشر بالبنك.",
+      workspaceOpenAccount: "فتح حساب",
+      workspaceAccountRefresh: "حدّث اللائحة وراجع الحسابات الموجودة قبل محاولة فتح أخرى.",
+      workspaceRecordedBalance: "الرصيد المسجل",
+      workspaceSharedBankChannel: "بنك مشترك: غير حركات هاد الوكالة؛ الرصيد العام مخفي.",
+      workspaceOpeningUncertain: "نتيجة الفتح ما واضحةش. راجع اللائحة أو عاود نفس العملية؛ ما تفتحش حساب جديد لنفس العملية.",
+      workspaceRetryOpening: "إعادة نفس عملية الفتح",
+      workspaceOpeningHelp: "دخل الفلوس والتاريخ الحقيقيين ديال البداية. رصيد الافتتاح ماشي مدخول الكراء ولا أداء من زبون.",
+      workspaceOpeningFunds: "الفلوس الفعلية فالافتتاح",
+      workspaceOpeningTime: "التاريخ والوقت الحقيقي ديال الافتتاح",
+      workspaceOpeningReason: "سبب فتح الحساب",
+      workspaceAccountKind: "نوع الحساب",
+      workspaceAccountArchived: "مؤرشف",
+      workspaceChooseFinancialAgency: "اختار وكالة باش تشوف الصناديق والحسابات البنكية ديالها.",
+
       workspaceChooseAccount: "اختار حساب الاستلام",
       workspaceEffectiveAllocation: "المبلغ الفعلي المحتسب لهاد الكراء",
       workspaceRentalPayments: "أداءات الحجز",

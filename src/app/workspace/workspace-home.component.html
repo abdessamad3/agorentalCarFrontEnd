@@ -23,17 +23,20 @@
     <section role="alert" *ngIf="context.snapshot.status === 'error'"><p>{{ 'loadError' | translate }}</p><button type="button" (click)="retry()">{{ 'retry' | translate }}</button></section>
     <ng-container *ngIf="context.snapshot.status === 'ready'">
       <nav class="views" [attr.aria-label]="'workspaceTitle' | translate">
-        <ng-container *ngFor="let option of views"><button type="button" *ngIf="context.canRead(option.permission)" [class.active]="view === option.id" [attr.aria-pressed]="view === option.id" (click)="choose(option.id)">{{ option.label | translate }}</button></ng-container>
+        <ng-container *ngFor="let option of views"><button type="button" *ngIf="context.canRead(option.permission)" [class.active]="!financialOpen && view === option.id" [attr.aria-pressed]="!financialOpen && view === option.id" (click)="choose(option.id)">{{ option.label | translate }}</button></ng-container>
+        <button type="button" *ngIf="canReadAccounts" data-testid="financial-accounts" [class.active]="financialOpen" [attr.aria-pressed]="financialOpen" (click)="openAccounts()">{{ 'workspaceFinancialAccounts' | translate }}</button>
         <button type="button" *ngIf="canCreateRental" (click)="openCreateRental()">+ {{ 'workspaceNewRequest' | translate }}</button>
         <button type="button" *ngIf="canCreateVehicle" (click)="openCreateVehicle()">+ {{ 'workspaceAddVehicle' | translate }}</button>
         <button type="button" *ngIf="canCreateCustomer" (click)="openCreateCustomer()">+ {{ 'newClient' | translate }}</button>
       </nav>
+      <p *ngIf="financialAgencyRequired" role="status">{{ 'workspaceChooseFinancialAgency' | translate }}</p>
+      <app-workspace-financial-accounts *ngIf="financialOpen && financialScope" [scope]="financialScope"></app-workspace-financial-accounts>
       <p *ngIf="notice" role="status">{{ notice | translate }}</p>
       <app-workspace-rental-request-form *ngIf="creatingRental && rentalCreateScope" [scope]="rentalCreateScope" (saved)="rentalCreated($event)" (cancelled)="creatingRental = false; rentalCreateScope = null"></app-workspace-rental-request-form>
       <app-workspace-vehicle-form *ngIf="creatingVehicle && vehicleCreateScope" [scope]="vehicleCreateScope" (saved)="vehicleCreated($event)" (cancelled)="creatingVehicle = false; vehicleCreateScope = null"></app-workspace-vehicle-form>
       <app-workspace-customer-form *ngIf="creatingCustomer && createScope" [scope]="createScope" (saved)="customerCreated($event)" (cancelled)="creatingCustomer = false; createScope = null"></app-workspace-customer-form>
-      <p *ngIf="!view" role="status">{{ 'workspaceNoViews' | translate }}</p>
-      <form class="filters" *ngIf="view" (ngSubmit)="load()">
+      <p *ngIf="!view && !financialOpen && !financialAgencyRequired" role="status">{{ 'workspaceNoViews' | translate }}</p>
+      <form class="filters" *ngIf="view && !financialOpen" (ngSubmit)="load()">
         <label>{{ 'search' | translate }}<input type="search" name="search" [(ngModel)]="search" /></label>
         <label *ngIf="view === 'fleet'">{{ 'workspaceStatus' | translate }}<select name="fleetFilter" [ngModel]="fleetFilter" (ngModelChange)="fleetFilterChanged($event)"><option value="all">{{ 'all' | translate }}</option><option value="disponible">{{ 'workspacePeriodAvailable' | translate }}</option><option value="reservee">{{ 'booked' | translate }}</option><option value="vendu">{{ 'vendu' | translate }}</option></select></label>
         <ng-container *ngIf="view !== 'customers' && !(view === 'fleet' && fleetState === 'vendu')">
