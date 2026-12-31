@@ -1,7 +1,10 @@
-import { Component, Input, OnChanges, SimpleChanges, Output, EventEmitter } from '@angular/core';
+import { Component, Input, OnChanges, SimpleChanges, Output, EventEmitter, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Observable, Subscription, defer } from 'rxjs';
+import { AuthService } from '../../services/auth.service';
+import { PrivateDocumentService, PrivateDocumentScope } from '../../services/private-document.service';
 import { environment } from '../../../environments/environment';
 import { BtnComponent } from '../../shared/btn/btn.component';
 import { UploadBtnComponent } from '../../shared/btn/upload-btn.component';
@@ -15,6 +18,7 @@ interface ClientDoc {
   originalName: string;
   url: string;
   uploadedAt: string;
+  displayImage?: { url: string; mime: string; size: number; width: number; height: number };
 }
 
 const EXPIRATION_FIELD: Partial<Record<DocType, string>> = {
@@ -30,9 +34,10 @@ const EXPIRATION_FIELD: Partial<Record<DocType, string>> = {
   templateUrl: './client-documents.component.html',
   styleUrls: ['./client-documents.component.css'],
 })
-export class ClientDocumentsComponent implements OnChanges {
+export class ClientDocumentsComponent implements OnChanges, OnDestroy {
   @Input() clientId!: number;
   @Input() client: any = null;
+  @Input() workspace?: PrivateDocumentScope;
   @Output() clientUpdated = new EventEmitter<void>();
 
   docs: ClientDoc[] = [];
@@ -71,20 +76,74 @@ export class ClientDocumentsComponent implements OnChanges {
     return field ? (this.client[field] ?? '') : '';
   }
 
-  constructor(private http: HttpClient) {}
+  previewUrls: Record<number, string> = {};
+  private objectUrls = new Set<string>();
+  private requests = new Subscription();
+  private logout: Subscription;
+
+  constructor(private http: HttpClient, private media: PrivateDocumentService, auth: AuthService) {
+    this.logout = auth.loggedOut$.subscribe(() => this.clearDocuments());
+  }
+
+  private scoped<T>(request: (headers: HttpHeaders) => Observable<T>): Observable<T> {
+    const scope = this.workspace;
+    return defer(() => request(this.media.headers(scope)));
+  }
+
+  private clearDocuments(): void {
+    this.requests.unsubscribe();
+    this.requests = new Subscription();
+    this.objectUrls.forEach(url => URL.revokeObjectURL(url));
+    this.objectUrls.clear();
+    this.previewUrls = {};
+    this.docs = [];
+    this.loading = false;
+    this.uploading = null;
+    this.uploadQueue = 0;
+    this.saving = false;
+    this.closeModal();
+  }
+
+  ngOnDestroy(): void { this.clearDocuments(); this.logout.unsubscribe(); }
+
+  private setDocuments(docs: ClientDoc[]): void {
+    this.docs = docs;
+    for (const [id, url] of Object.entries(this.previewUrls)) {
+      if (!docs.some(doc => doc.id === Number(id))) {
+        URL.revokeObjectURL(url); this.objectUrls.delete(url); delete this.previewUrls[Number(id)];
+      }
+    }
+    docs.forEach(doc => {
+      if (!doc.displayImage || this.previewUrls[doc.id]) return;
+      const expected = `/api/client/${this.clientId}/documents/${doc.id}/download?variant=display`;
+      if (doc.displayImage.url !== expected || doc.displayImage.mime !== 'image/webp') return;
+      this.requests.add(this.media.fetch(expected, this.workspace).subscribe({
+        next: blob => {
+          if (!this.docs.includes(doc) || blob.type !== 'image/webp') return;
+          const previous = this.previewUrls[doc.id];
+          if (previous) { URL.revokeObjectURL(previous); this.objectUrls.delete(previous); }
+          const url = URL.createObjectURL(blob); this.objectUrls.add(url); this.previewUrls[doc.id] = url;
+        },
+        error: () => { /* Keep filename and original download available; never fall back to a public path. */ },
+      }));
+    });
+  }
 
   ngOnChanges(changes: SimpleChanges) {
-    if (changes['clientId'] && this.clientId) {
+    if (changes['clientId'] || changes['workspace']) {
       this.load();
     }
   }
 
   load() {
+    this.clearDocuments();
+    this.error = '';
+    if (!Number.isSafeInteger(this.clientId) || this.clientId < 1) return;
     this.loading = true;
-    this.http.get<ClientDoc[]>(`${environment.apiUrl}/client/${this.clientId}/documents`).subscribe({
-      next: (docs) => { this.docs = docs; this.loading = false; },
+    this.requests.add(this.scoped(headers => this.http.get<ClientDoc[]>(`${environment.apiUrl}/client/${this.clientId}/documents`, { headers })).subscribe({
+      next: docs => { this.setDocuments(docs); this.loading = false; },
       error: () => { this.error = 'Failed to load documents'; this.loading = false; },
-    });
+    }));
   }
 
   onFilesSelected(files: File[], type: DocType) {
@@ -98,9 +157,9 @@ export class ClientDocumentsComponent implements OnChanges {
     const fd = new FormData();
     fd.append('file', file);
     fd.append('documentType', type);
-    this.http.post<ClientDoc>(`${environment.apiUrl}/client/${this.clientId}/documents`, fd).subscribe({
+    this.requests.add(this.scoped(headers => this.http.post<ClientDoc>(`${environment.apiUrl}/client/${this.clientId}/documents`, fd, { headers })).subscribe({
       next: (doc) => {
-        this.docs = [doc, ...this.docs];
+        this.setDocuments([doc, ...this.docs.filter(old => type === 'autre' || old.documentType !== type)]);
         this.uploadQueue--;
         if (this.uploadQueue === 0) this.uploading = null;
       },
@@ -109,15 +168,15 @@ export class ClientDocumentsComponent implements OnChanges {
         this.uploadQueue--;
         if (this.uploadQueue === 0) this.uploading = null;
       },
-    });
+    }));
   }
 
   delete(doc: ClientDoc) {
     if (!confirm(`Delete "${doc.originalName}"?`)) return;
-    this.http.delete(`${environment.apiUrl}/client/${this.clientId}/documents/${doc.id}`).subscribe({
-      next: () => { this.docs = this.docs.filter(d => d.id !== doc.id); },
+    this.requests.add(this.scoped(headers => this.http.delete(`${environment.apiUrl}/client/${this.clientId}/documents/${doc.id}`, { headers })).subscribe({
+      next: () => { this.setDocuments(this.docs.filter(d => d.id !== doc.id)); },
       error: () => { this.error = 'Delete failed'; },
-    });
+    }));
   }
 
   openModal(type: DocType) {
@@ -142,7 +201,7 @@ export class ClientDocumentsComponent implements OnChanges {
     if (!field) return;
     this.saving = true;
     this.saveError = '';
-    this.http.put(`${environment.apiUrl}/client/${this.clientId}`, { [field]: this.editExpiration }).subscribe({
+    this.requests.add(this.scoped(headers => this.http.put(`${environment.apiUrl}/client/${this.clientId}`, { [field]: this.editExpiration }, { headers })).subscribe({
       next: () => {
         this.saving = false;
         this.clientUpdated.emit();
@@ -152,22 +211,29 @@ export class ClientDocumentsComponent implements OnChanges {
         this.saving = false;
         this.saveError = err?.error?.message || 'Save failed';
       },
-    });
+    }));
   }
 
   docsOf(type: DocType): ClientDoc[] {
     return this.docs.filter(d => d.documentType === type);
   }
 
-  isImage(doc: ClientDoc): boolean {
-    return /\.(jpg|jpeg|png|webp)$/i.test(doc.originalName);
-  }
-
-  fullUrl(doc: ClientDoc): string {
-    return environment.apiUrl.replace('/api', '') + doc.url;
-  }
-
-  openFile(doc: ClientDoc) {
-    window.open(this.fullUrl(doc), '_blank');
+  openFile(doc: ClientDoc): void {
+    const path = `/api/client/${this.clientId}/documents/${doc.id}/download`;
+    if (doc.url !== path) { this.error = 'Invalid document'; return; }
+    this.requests.add(this.media.fetch(path, this.workspace).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(blob); this.objectUrls.add(url);
+        const link = document.createElement('a'); link.href = url;
+        // Derive the extension from the verified response type, not a misleading original extension.
+        const extension: Record<string, string> = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif' };
+        const name = doc.originalName.replace(/[\\/\x00-\x1f\x7f]/g, '_').replace(/\.[^.]*$/, '') || 'document';
+        link.download = `${name}.${extension[blob.type] ?? 'bin'}`;
+        link.click();
+        // Leave the browser time to consume the URL; also revoke on scope change/logout/destruction.
+        setTimeout(() => { if (this.objectUrls.delete(url)) URL.revokeObjectURL(url); }, 1000);
+      },
+      error: () => { this.error = 'Download failed'; },
+    }));
   }
 }

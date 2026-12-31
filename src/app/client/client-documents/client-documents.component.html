@@ -23,18 +23,18 @@
 
       <div class="cd-doc-list">
         <div class="cd-doc" *ngFor="let doc of docsOf(dt.type)">
-          <div class="cd-doc-thumb" *ngIf="isImage(doc)">
-            <img [src]="fullUrl(doc)" [alt]="doc.originalName" />
+          <div class="cd-doc-thumb" *ngIf="previewUrls[doc.id]">
+            <img [src]="previewUrls[doc.id]" [alt]="doc.originalName" />
           </div>
-          <div class="cd-doc-thumb cd-doc-pdf" *ngIf="!isImage(doc)">
-            <span>PDF</span>
+          <div class="cd-doc-thumb cd-doc-pdf" *ngIf="!previewUrls[doc.id]">
+            <span>{{ doc.displayImage ? 'IMG' : 'DOC' }}</span>
           </div>
           <div class="cd-doc-info">
             <span class="cd-doc-name" [title]="doc.originalName">{{ doc.originalName }}</span>
             <span class="cd-doc-date">{{ doc.uploadedAt | date:'dd/MM/yyyy' }}</span>
           </div>
           <div class="cd-doc-actions">
-            <app-btn variant="icon-view" (click)="openFile(doc)" [title]="'view' | translate"></app-btn>
+            <app-btn variant="icon-view" (click)="openFile(doc)" [title]="'download' | translate"></app-btn>
             <app-btn variant="icon-delete" (click)="delete(doc)" [title]="'delete' | translate"></app-btn>
           </div>
         </div>
@@ -73,7 +73,7 @@
         <label class="cd-form-label">{{ 'uploadDocumentTitle' | translate }}</label>
         <app-upload-btn
           [label]="'chooseFilesLbl' | translate"
-          accept=".jpg,.jpeg,.png,.webp,.pdf"
+          accept=".jpg,.jpeg,.png,.webp,.heic,.heif,.pdf"
           [multiple]="true"
           [loading]="uploading === editingType"
           (filesSelected)="onFilesSelectedInModal($event)">
