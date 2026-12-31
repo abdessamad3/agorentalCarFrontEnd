@@ -6,6 +6,7 @@ import { Subject } from 'rxjs';
 import { By } from '@angular/platform-browser';
 import { WorkspaceCustomerFormComponent } from './workspace-customer-form.component';
 import { WorkspaceVehicleFormComponent } from './workspace-vehicle-form.component';
+import { WorkspaceRentalRequestFormComponent } from './workspace-rental-request-form.component';
 import { WorkspaceHomeComponent } from './workspace-home.component';
 import { AuthService } from '../services/auth.service';
 import { WorkspaceEntryService } from '../services/workspace-entry.service';
@@ -85,5 +86,10 @@ describe('Live company and agency chooser', () => {
   it('uses one explicit sold status filter, hides rental date inputs and returns to the ordinary default', () => {
     start([companies[0]]);agency();http.expectOne(req => req.url === '/api/voiture').flush({ data: [], meta });const component = fixture.componentInstance;component.from = '2027-01-02T10:00';component.to = '2027-01-04T10:00';component.fleetFilterChanged('vendu');component.load();const sold = http.expectOne(req => req.url === '/api/voiture');expect(sold.request.params.get('voitureStatus')).toBe('vendu');expect(sold.request.params.has('dateDebut')).toBeFalse();sold.flush({ data: [{ id: 42, bureau: 11, marque: 'Sold', voitureStatus: 'vendu' }], meta: { ...meta, total: 1 } });fixture.detectChanges();expect(fixture.nativeElement.querySelectorAll('.filters select').length).toBe(1);expect(fixture.nativeElement.querySelector('input[type=datetime-local]')).toBeNull();expect(component.result?.rows[0].status).toBe('vendu');
     component.fleetFilterChanged('all');component.load();const ordinary = http.expectOne(req => req.url === '/api/voiture');expect(ordinary.request.params.has('voitureStatus')).toBeFalse();ordinary.flush({ data: [], meta });
+  });
+  it('creates a pending request through scoped customer/availability lookup without confirmation or payment', () => {
+    start([companies[0]]);agency(7, ['vehicle.view', 'customer.view', 'rental.view', 'rental.create']);http.expectOne(req => req.url === '/api/voiture').flush({ data: [], meta });fixture.componentInstance.openCreateRental();fixture.detectChanges();const form = fixture.debugElement.query(By.directive(WorkspaceRentalRequestFormComponent)).componentInstance as WorkspaceRentalRequestFormComponent;
+    http.expectOne(req => req.url === '/api/client').flush({ data: [{ id: 1, bureauId: 11, nom: 'Customer' }], meta: { ...meta, total: 1 } });form.form.patchValue({ clientId: 1, dateDebut: '2027-01-02T10:00', dateFin: '2027-01-04T10:00' });form.loadVehicles();const available = http.expectOne(req => req.url === '/api/voiture');expect(available.request.params.get('availability')).toBe('disponible');available.flush({ data: [{ id: 2, bureau: 11, marque: 'Car' }], meta: { ...meta, total: 1 } });form.form.patchValue({ voitureId: 2 });form.submit();http.expectOne('/api/reservation').flush({ id: 42, draftVersion: 1, reservationStatus: 'pending', pricingStatus: 'review_required' });
+    http.expectOne(req => req.url === '/api/reservation').flush({ data: [{ id: 42, bureau: 11, reservationStatus: 'pending', pricingStatus: 'review_required', amountsVisible: false }], meta: { ...meta, total: 1 } });fixture.detectChanges();http.expectOne('/api/reservation/42').flush({ id: 42, bureau: 11, reservationStatus: 'pending', pricingStatus: 'review_required', amountsVisible: false });fixture.detectChanges();expect(fixture.componentInstance.creatingRental).toBeFalse();expect(fixture.componentInstance.notice).toBe('workspaceRequestSaved');expect(fixture.componentInstance.selectedRental?.id).toBe(42);http.expectNone(req => req.method === 'POST');
   });
 });

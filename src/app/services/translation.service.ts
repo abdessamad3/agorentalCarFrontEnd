@@ -9,6 +9,11 @@ interface Translations { [key: string]: { [key: string]: string } }
 export class TranslationService {
   private translations: Translations = {
     en: {
+      workspaceNewRequest: "New rental request",
+      workspacePendingHelp: "This creates a pending request. Price review and customer confirmation are separate; no payment is recorded.",
+      workspaceCompanyTime: "Enter dates and times in the company’s local time.",
+      workspaceRequestSaved: "Pending request saved. Price review and confirmation are still required.",
+
       workspaceAddVehicle: "Add vehicle",
 
       workspaceCustomerName: "Name",
@@ -1102,6 +1107,11 @@ export class TranslationService {
     },
 
     fr: {
+      workspaceNewRequest: "Nouvelle demande de location",
+      workspacePendingHelp: "La demande reste en attente. La vérification du prix et la confirmation du client sont séparées ; aucun paiement n’est enregistré.",
+      workspaceCompanyTime: "Saisissez les dates et heures dans l’heure locale de la société.",
+      workspaceRequestSaved: "Demande enregistrée. Le prix et la confirmation restent à valider.",
+
       workspaceAddVehicle: "Ajouter un véhicule",
 
       workspaceCustomerName: "Nom",
@@ -2162,6 +2172,11 @@ export class TranslationService {
     },
 
     ar: {
+      workspaceNewRequest: "طلب كراء جديد",
+      workspacePendingHelp: "يُحفظ الطلب في الانتظار. مراجعة الثمن وتأكيد الزبون مرحلتان منفصلتان، ولا يُسجّل أي أداء.",
+      workspaceCompanyTime: "أدخل التواريخ والساعات بالتوقيت المحلي للشركة.",
+      workspaceRequestSaved: "تم حفظ الطلب في الانتظار. مراجعة الثمن والتأكيد ما زالا مطلوبين.",
+
       workspaceAddVehicle: "إضافة سيارة",
 
       workspaceCustomerName: "الاسم",
