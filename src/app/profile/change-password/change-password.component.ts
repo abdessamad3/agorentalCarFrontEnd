@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -6,6 +6,7 @@ import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
 import { TranslationService } from '../../services/translation.service';
+import { Subscription } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 function passwordStrengthValidator(control: AbstractControl): ValidationErrors | null {
@@ -32,7 +33,8 @@ function confirmPasswordValidator(group: AbstractControl): ValidationErrors | nu
   templateUrl: './change-password.component.html',
   styleUrls: ['./change-password.component.css']
 })
-export class ChangePasswordComponent implements OnInit {
+export class ChangePasswordComponent implements OnInit, OnDestroy {
+  private subscriptions = new Subscription();
   form: FormGroup;
   loading = false;
   error = '';
@@ -59,9 +61,11 @@ export class ChangePasswordComponent implements OnInit {
   }
 
   ngOnInit() {
-    this.ts.direction$.subscribe(d => this.dir = d);
+    this.subscriptions.add(this.ts.direction$.subscribe(d => this.dir = d));
     this.isForcedChange = this.auth.mustChangePassword();
   }
+
+  ngOnDestroy(): void { this.subscriptions.unsubscribe(); }
 
   get np() { return this.form.get('newPassword'); }
 
@@ -98,17 +102,20 @@ export class ChangePasswordComponent implements OnInit {
     this.loading = true;
     this.error = '';
     const { currentPassword, newPassword } = this.form.value;
-    this.http.post(`${environment.apiUrl}/password/change`, { currentPassword, newPassword }).subscribe({
+    const session = this.auth.sessionVersion;
+    this.subscriptions.add(this.http.post(`${environment.apiUrl}/password/change`, { currentPassword, newPassword }).subscribe({
       next: () => {
+        if (session !== this.auth.sessionVersion) { this.form.reset(); this.loading = false; return; }
         this.auth.clearMustChangePassword();
         this.toast.show('Password changed successfully', 'success');
         this.loading = false;
         this.router.navigate(['/dashboard']);
       },
       error: (err) => {
-        this.error = err?.error?.error || 'Failed to change password';
+        if (session !== this.auth.sessionVersion) { this.form.reset(); this.loading = false; return; }
+        this.error = err?.error?.error || err?.error?.message || 'Failed to change password';
         this.loading = false;
       }
-    });
+    }));
   }
 }
