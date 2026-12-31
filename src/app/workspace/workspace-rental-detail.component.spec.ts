@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Subject } from 'rxjs';
 import { By } from '@angular/platform-browser';
+import { WorkspaceRentalPaymentsComponent } from './workspace-rental-payments.component';
 import { WorkspaceRentalRequestFormComponent } from './workspace-rental-request-form.component';
 import { WorkspaceRentalFollowUpsComponent } from './workspace-rental-follow-ups.component';
 import { WorkspaceRentalConfirmationComponent } from './workspace-rental-confirmation.component';
@@ -87,6 +88,14 @@ describe('Scoped rental detail and retained quote visibility', () => {
     start([...all, 'rental.update', 'rental.agreement_revise', 'rental.agreement_history_view']).flush(pending);fixture.detectChanges();expect(fixture.componentInstance.canEdit).toBeFalse();expect(fixture.componentInstance.canRevise).toBeTrue();fixture.componentInstance.revising = true;fixture.componentInstance.editing = true;fixture.detectChanges();const form = fixture.debugElement.query(By.directive(WorkspaceRentalRequestFormComponent)).componentInstance as WorkspaceRentalRequestFormComponent;form.form.patchValue({ lieuLivraison: 'Office', revisionReason: 'New delivery location' });form.submit();
     const req = http.expectOne('/api/reservation/42/revise-agreement');expect(req.request.body).toEqual({ expectedVersion: 2, acceptedPriceId: 9, reason: 'New delivery location', changes: { lieuLivraison: 'Office' } });req.flush({ id: 8, reservationId: 42, status: 'review_required', sourceVersion: 2, requestVersion: 3, previousAcceptedPriceId: 9, reason: 'New delivery location', after: { clientId: 1, vehicleId: 2, dateDebut: pending.dateDebut + ':00', dateFin: pending.dateFin + ':00', lieuLivraison: 'Office', lieuRetour: null } });
     http.expectOne('/api/reservation/42').flush({ ...pending, draftVersion: 3, pricingStatus: 'review_required', acceptedPrice: undefined, lieuLivraison: 'Office' });fixture.detectChanges();expect(fixture.componentInstance.rental.reservationStatus).toBe('pending');expect(fixture.componentInstance.rental.pricingStatus).toBe('review_required');expect(fixture.componentInstance.revising).toBeFalse();expect(fixture.componentInstance.acceptedQuote).toBeNull();http.expectNone(r => r.method === 'POST' || r.method === 'PUT');
+  });
+
+  it('records an actual scoped payment and reloads the confirmed rental without granting account balance access', () => {
+    const confirmed = { ...rental, draftVersion: 4, total: '500.00', montantPaye: '0.00', amountsVisible: false };
+    start([...all.filter(p => p !== 'report.financial_view'), 'payment.record']).flush(confirmed);fixture.detectChanges();const payments = fixture.debugElement.query(By.directive(WorkspaceRentalPaymentsComponent)).componentInstance as WorkspaceRentalPaymentsComponent;
+    payments.loadHistory();http.expectOne(r => r.url === '/api/reservation/42/payments' && r.method === 'GET').flush({ data: [], requestVersion: 4, meta: { total: 0, page: 1, limit: 20 } });payments.loadAccounts();http.expectOne(r => r.url === '/api/financial-accounts/receiving-options').flush({ data: [{ id: 3, name: 'Agency cash', kind: 'cash' }], meta: { total: 1, page: 1, limit: 20 } });payments.accountId = 3;payments.amount = '300';payments.receivedAt = '2026-01-02T10:00';payments.reason = 'Received advance';payments.record();
+    const req = http.expectOne(r => r.url === '/api/reservation/42/payments' && r.method === 'POST');expect(req.request.body.amount).toBe('300.00');req.flush({ id: 8, reservationId: 42, paymentId: 10, accountId: 3, ledgerEntryId: 11, paymentStatus: 'payee', amount: '300.00', rentalAllocatedAmount: '300.00', customerCreditAmount: '0.00', retainExcessAsCredit: false, outstandingAfterPayment: '200.00', currency: 'MAD', receivedAt: req.request.body.receivedAt, recordedAt: '2026-12-31T10:00:00Z', actorUserId: 10, sourceVersion: 4, requestVersion: 5, acceptedPriceId: 9, confirmationId: 6, reason: 'Received advance' });
+    http.expectOne('/api/reservation/42').flush({ ...confirmed, draftVersion: 5, paymentStatus: 'partial' });fixture.detectChanges();expect(fixture.componentInstance.rental.draftVersion).toBe(5);expect(fixture.componentInstance.rental.reservationStatus).toBe('confirmed');expect(fixture.componentInstance.financial).toBeFalse();expect(fixture.componentInstance.paid).toBeNull();http.expectNone(r => r.url === '/api/financial-accounts' || r.url === '/api/financial-accounts/3' || r.method === 'POST');
   });
 
 });

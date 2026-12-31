@@ -2,6 +2,7 @@ import { Component, Input, OnChanges, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Subscription, skip } from 'rxjs';
+import { WorkspaceRentalPaymentsComponent } from './workspace-rental-payments.component';
 import { WorkspaceAgreementHistoryComponent } from './workspace-agreement-history.component';
 import { WorkspaceRentalRequestFormComponent } from './workspace-rental-request-form.component';
 import { WorkspaceRentalFollowUpsComponent } from './workspace-rental-follow-ups.component';
@@ -15,7 +16,7 @@ const text = (value: unknown) => typeof value === 'string' ? value : '';
 const money = (value: unknown): number | null => (typeof value === 'number' || typeof value === 'string') && value !== '' && Number.isFinite(Number(value)) ? Number(value) : null;
 
 @Component({
-  selector: 'app-workspace-rental-detail', standalone: true, imports: [CommonModule, TranslatePipe, WorkspacePriceReviewComponent, WorkspaceRentalFollowUpsComponent, WorkspaceRentalRequestFormComponent, WorkspaceAgreementHistoryComponent],
+  selector: 'app-workspace-rental-detail', standalone: true, imports: [CommonModule, TranslatePipe, WorkspacePriceReviewComponent, WorkspaceRentalFollowUpsComponent, WorkspaceRentalRequestFormComponent, WorkspaceAgreementHistoryComponent, WorkspaceRentalPaymentsComponent],
   template: `
     <section class="rental-detail" [attr.aria-busy]="loading">
       <h2>{{ 'reservations' | translate }} #{{ rentalId }}</h2><p *ngIf="loading" role="status">{{ 'loading' | translate }}</p><p *ngIf="error" role="alert">{{ error | translate }}</p>
@@ -29,6 +30,7 @@ const money = (value: unknown): number | null => (typeof value === 'number' || t
         <app-workspace-price-review *ngIf="!editing" [rental]="rental" [scope]="scope" (accepted)="ngOnChanges()"></app-workspace-price-review>
         <app-workspace-rental-follow-ups *ngIf="!editing" [rental]="rental" [scope]="scope" (changed)="ngOnChanges()"></app-workspace-rental-follow-ups>
         <app-workspace-agreement-history *ngIf="!editing" [rental]="rental" [scope]="scope" (changed)="ngOnChanges()"></app-workspace-agreement-history>
+        <app-workspace-rental-payments *ngIf="!editing" [rental]="rental" [scope]="scope" (changed)="ngOnChanges()"></app-workspace-rental-payments>
         <dl *ngIf="financial"><div><dt>{{ 'paymentStatus' | translate }}</dt><dd>{{ status(rental.paymentStatus) | translate }}</dd></div><div><dt>{{ 'totalAmount' | translate }}</dt><dd>{{ total === null ? '—' : (total | number:'1.2-2') }}</dd></div><div><dt>{{ 'amountPaid' | translate }}</dt><dd>{{ paid === null ? '—' : (paid | number:'1.2-2') }}</dd></div></dl>
         <section *ngIf="acceptedQuote" class="accepted"><h3>{{ 'workspaceAcceptedQuote' | translate }}</h3><p>{{ acceptedQuote.amount | number:'1.2-2' }} {{ acceptedQuote.currency }}</p><small>{{ acceptedQuote.at }}</small></section>
       </ng-container>
