@@ -9,6 +9,11 @@ interface Translations { [key: string]: { [key: string]: string } }
 export class TranslationService {
   private translations: Translations = {
     en: {
+      workspaceEditRequest: "Edit pending request",
+      workspaceEditRequestHelp: "Edit dates, customer, vehicle or places before accepting a price. Changed dates require checking vehicle availability again.",
+      workspaceReloadRequest: "Reload request",
+      workspaceRequestReload: "Reload the request before another edit attempt.",
+
       workspaceConfirmRental: "Confirm rental",
       workspaceConfirmHelp: "Confirm the saved quote approved by the customer. Vehicle availability and company rules are checked again. This records neither pickup nor payment.",
       workspaceConfirmReason: "Reason for confirmation",
@@ -1144,6 +1149,11 @@ export class TranslationService {
     },
 
     fr: {
+      workspaceEditRequest: "Modifier la demande en attente",
+      workspaceEditRequestHelp: "Modifiez les dates, le client, le véhicule ou les lieux avant l’acceptation du prix. Les nouvelles dates nécessitent une nouvelle vérification de disponibilité.",
+      workspaceReloadRequest: "Recharger la demande",
+      workspaceRequestReload: "Rechargez la demande avant une nouvelle tentative de modification.",
+
       workspaceConfirmRental: "Confirmer la réservation",
       workspaceConfirmHelp: "Confirmez le devis conservé et approuvé par le client. La disponibilité et les règles sont revérifiées. Aucun départ ni paiement n’est enregistré.",
       workspaceConfirmReason: "Motif de confirmation",
@@ -2246,6 +2256,11 @@ export class TranslationService {
     },
 
     ar: {
+      workspaceEditRequest: "تعديل الطلب المعلّق",
+      workspaceEditRequestHelp: "بدّل التواريخ، الزبون، الطوموبيل أو البلايص قبل قبول الثمن. إلا تبدلات التواريخ خاص مراجعة توفر الطوموبيل من جديد.",
+      workspaceReloadRequest: "تحديث الطلب",
+      workspaceRequestReload: "حدّث الطلب قبل محاولة التعديل من جديد.",
+
       workspaceConfirmRental: "تأكيد الحجز",
       workspaceConfirmHelp: "أكد العرض المحفوظ اللي وافق عليه الزبون. السيرفر غيعاود يراجع توفر الطوموبيل وشروط الشركة. هادشي ما كيسجلش التسليم ولا الأداء.",
       workspaceConfirmReason: "سبب تأكيد الحجز",

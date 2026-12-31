@@ -2,6 +2,7 @@ import { Component, Input, OnChanges, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Subscription, skip } from 'rxjs';
+import { WorkspaceRentalRequestFormComponent } from './workspace-rental-request-form.component';
 import { WorkspaceRentalFollowUpsComponent } from './workspace-rental-follow-ups.component';
 import { WorkspacePriceReviewComponent } from './workspace-price-review.component';
 import { TranslatePipe } from '../pipes/translate.pipe';
@@ -13,7 +14,7 @@ const text = (value: unknown) => typeof value === 'string' ? value : '';
 const money = (value: unknown): number | null => (typeof value === 'number' || typeof value === 'string') && value !== '' && Number.isFinite(Number(value)) ? Number(value) : null;
 
 @Component({
-  selector: 'app-workspace-rental-detail', standalone: true, imports: [CommonModule, TranslatePipe, WorkspacePriceReviewComponent, WorkspaceRentalFollowUpsComponent],
+  selector: 'app-workspace-rental-detail', standalone: true, imports: [CommonModule, TranslatePipe, WorkspacePriceReviewComponent, WorkspaceRentalFollowUpsComponent, WorkspaceRentalRequestFormComponent],
   template: `
     <section class="rental-detail" [attr.aria-busy]="loading">
       <h2>{{ 'reservations' | translate }} #{{ rentalId }}</h2><p *ngIf="loading" role="status">{{ 'loading' | translate }}</p><p *ngIf="error" role="alert">{{ error | translate }}</p>
@@ -21,8 +22,10 @@ const money = (value: unknown): number | null => (typeof value === 'number' || t
         <dl><div><dt>{{ 'workspaceRentalStatus' | translate }}</dt><dd>{{ status(rental.reservationStatus) | translate }}</dd></div><div><dt>{{ 'workspacePricingStatus' | translate }}</dt><dd>{{ status(rental.pricingStatus) | translate }}</dd></div><div><dt>{{ 'workspaceFrom' | translate }}</dt><dd>{{ rental.dateDebut }}</dd></div><div><dt>{{ 'workspaceTo' | translate }}</dt><dd>{{ rental.dateFin }}</dd></div>
           <div *ngIf="customerName"><dt>{{ 'clients' | translate }}</dt><dd>{{ customerName }}<small>{{ rental.client?.telephone }}</small></dd></div><div *ngIf="carName"><dt>{{ 'myCars' | translate }}</dt><dd>{{ carName }}<small>{{ rental.voiture?.immatriculation }}</small></dd></div>
         </dl>
-        <app-workspace-price-review [rental]="rental" [scope]="scope" (accepted)="ngOnChanges()"></app-workspace-price-review>
-        <app-workspace-rental-follow-ups [rental]="rental" [scope]="scope" (changed)="ngOnChanges()"></app-workspace-rental-follow-ups>
+        <button *ngIf="canEdit && !editing" type="button" (click)="editing = true">{{ 'workspaceEditRequest' | translate }}</button>
+        <app-workspace-rental-request-form *ngIf="editing" [scope]="scope" [rental]="rental" (saved)="ngOnChanges()" (cancelled)="ngOnChanges()"></app-workspace-rental-request-form>
+        <app-workspace-price-review *ngIf="!editing" [rental]="rental" [scope]="scope" (accepted)="ngOnChanges()"></app-workspace-price-review>
+        <app-workspace-rental-follow-ups *ngIf="!editing" [rental]="rental" [scope]="scope" (changed)="ngOnChanges()"></app-workspace-rental-follow-ups>
         <dl *ngIf="financial"><div><dt>{{ 'paymentStatus' | translate }}</dt><dd>{{ status(rental.paymentStatus) | translate }}</dd></div><div><dt>{{ 'totalAmount' | translate }}</dt><dd>{{ total === null ? '—' : (total | number:'1.2-2') }}</dd></div><div><dt>{{ 'amountPaid' | translate }}</dt><dd>{{ paid === null ? '—' : (paid | number:'1.2-2') }}</dd></div></dl>
         <section *ngIf="acceptedQuote" class="accepted"><h3>{{ 'workspaceAcceptedQuote' | translate }}</h3><p>{{ acceptedQuote.amount | number:'1.2-2' }} {{ acceptedQuote.currency }}</p><small>{{ acceptedQuote.at }}</small></section>
       </ng-container>
@@ -32,6 +35,8 @@ const money = (value: unknown): number | null => (typeof value === 'number' || t
 export class WorkspaceRentalDetailComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) rentalId!: number;
   @Input({ required: true }) scope!: PrivateDocumentScope;
+  editing = false;
+  get canEdit(): boolean { const r = this.rental;const state = this.context.snapshot;return !!r && state.status === 'ready' && state.company?.id === this.scope?.companyId && state.agency?.id === this.scope?.agencyId && r.bureau === this.scope?.agencyId && Number.isSafeInteger(r.draftVersion) && r.draftVersion > 0 && r.customerDetailsVisible === true && Number.isSafeInteger(r.client?.id) && r.client.id > 0 && Number.isSafeInteger(r.voiture?.id) && r.voiture.id > 0 && r.reservationStatus === 'pending' && r.pricingStatus === 'review_required' && !r.acceptedPrice && ['rental.view', 'rental.update', 'customer.view', 'vehicle.view'].every(p => this.context.allows(p)); }
   rental: any = null;loading = false;error = '';
   private request = new Subscription();private readonly changes: Subscription;
   constructor(private http: HttpClient, private media: PrivateDocumentService, private context: WorkspaceContextService) { this.changes = context.state$.pipe(skip(1)).subscribe(() => this.clear()); }
@@ -54,7 +59,7 @@ export class WorkspaceRentalDetailComponent implements OnChanges, OnDestroy {
     const raw = text(value);const labels: Record<string, string> = { in_progress: 'inProgress', review_required: 'workspaceReviewRequired', accepted_pending_confirmation: 'workspaceAcceptedPending', legacy_record: 'workspaceLegacyPrice' };
     return (Object.hasOwn(labels, raw) ? labels[raw] : raw) || '—';
   }
-  private clear(): void { this.request.unsubscribe();this.request = new Subscription();this.rental = null;this.loading = false;this.error = ''; }
+  private clear(): void { this.request.unsubscribe();this.request = new Subscription();this.rental = null;this.loading = false;this.error = '';this.editing = false; }
   ngOnDestroy(): void { this.changes.unsubscribe();this.clear(); }
   ngOnChanges(): void {
     this.clear();const state = this.context.snapshot;

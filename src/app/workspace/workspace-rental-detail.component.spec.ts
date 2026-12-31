@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Subject } from 'rxjs';
 import { By } from '@angular/platform-browser';
+import { WorkspaceRentalRequestFormComponent } from './workspace-rental-request-form.component';
 import { WorkspaceRentalFollowUpsComponent } from './workspace-rental-follow-ups.component';
 import { WorkspaceRentalConfirmationComponent } from './workspace-rental-confirmation.component';
 import { WorkspacePriceReviewComponent } from './workspace-price-review.component';
@@ -73,6 +74,12 @@ describe('Scoped rental detail and retained quote visibility', () => {
     const confirmation = fixture.debugElement.query(By.directive(WorkspaceRentalConfirmationComponent)).componentInstance as WorkspaceRentalConfirmationComponent;expect(confirmation.eligible).toBeTrue();http.expectNone('/api/reservation/42/confirm');confirmation.reason = 'Customer approved';confirmation.confirm();
     const req = http.expectOne('/api/reservation/42/confirm');expect(req.request.body).toEqual({ expectedVersion: 3, acceptedPriceId: 9, customerDecisionId: 5, reason: 'Customer approved' });req.flush({ id: 8, reservationId: 42, status: 'confirmed', sourceVersion: 3, requestVersion: 4, reason: 'Customer approved', agreedTotal: '500.00', acceptedPriceId: 9, customerDecisionId: 5 });
     http.expectOne('/api/reservation/42').flush({ ...pending, draftVersion: 4, reservationStatus: 'confirmed', pricingStatus: 'confirmed' });fixture.detectChanges();expect(fixture.componentInstance.rental.reservationStatus).toBe('confirmed');expect(fixture.componentInstance.financial).toBeFalse();http.expectNone(r => r.method === 'POST');
+  });
+
+  it('edits an unaccepted pending request in the shared form then reloads its actual version', () => {
+    const pending = { ...rental, draftVersion: 1, reservationStatus: 'pending', pricingStatus: 'review_required', acceptedPrice: undefined, amountsVisible: false, client: { ...rental.client, id: 1 }, voiture: { ...rental.voiture, id: 2 } };
+    start([...all, 'rental.update']).flush(pending);fixture.detectChanges();expect(fixture.componentInstance.canEdit).toBeTrue();fixture.componentInstance.editing = true;fixture.detectChanges();
+    const form = fixture.debugElement.query(By.directive(WorkspaceRentalRequestFormComponent)).componentInstance as WorkspaceRentalRequestFormComponent;form.form.patchValue({ lieuRetour: 'Office' });form.submit();const req = http.expectOne('/api/reservation/42');expect(req.request.method).toBe('PUT');expect(req.request.body).toEqual({ expectedVersion: 1, lieuRetour: 'Office' });req.flush({ id: 42, draftVersion: 2, reservationStatus: 'pending', pricingStatus: 'review_required' });http.expectOne('/api/reservation/42').flush({ ...pending, draftVersion: 2, lieuRetour: 'Office' });fixture.detectChanges();expect(fixture.componentInstance.editing).toBeFalse();expect(fixture.componentInstance.rental.draftVersion).toBe(2);expect(fixture.componentInstance.rental.lieuRetour).toBe('Office');http.expectNone(r => r.method === 'POST');
   });
 
 });
