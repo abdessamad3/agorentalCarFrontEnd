@@ -24,17 +24,19 @@
     <ng-container *ngIf="context.snapshot.status === 'ready'">
       <nav class="views" [attr.aria-label]="'workspaceTitle' | translate">
         <ng-container *ngFor="let option of views"><button type="button" *ngIf="context.canRead(option.permission)" [class.active]="view === option.id" [attr.aria-pressed]="view === option.id" (click)="choose(option.id)">{{ option.label | translate }}</button></ng-container>
+        <button type="button" *ngIf="canCreateVehicle" (click)="openCreateVehicle()">+ {{ 'workspaceAddVehicle' | translate }}</button>
         <button type="button" *ngIf="canCreateCustomer" (click)="openCreateCustomer()">+ {{ 'newClient' | translate }}</button>
       </nav>
       <p *ngIf="notice" role="status">{{ notice | translate }}</p>
+      <app-workspace-vehicle-form *ngIf="creatingVehicle && vehicleCreateScope" [scope]="vehicleCreateScope" (saved)="vehicleCreated($event)" (cancelled)="creatingVehicle = false; vehicleCreateScope = null"></app-workspace-vehicle-form>
       <app-workspace-customer-form *ngIf="creatingCustomer && createScope" [scope]="createScope" (saved)="customerCreated($event)" (cancelled)="creatingCustomer = false; createScope = null"></app-workspace-customer-form>
       <p *ngIf="!view" role="status">{{ 'workspaceNoViews' | translate }}</p>
       <form class="filters" *ngIf="view" (ngSubmit)="load()">
         <label>{{ 'search' | translate }}<input type="search" name="search" [(ngModel)]="search" /></label>
-        <ng-container *ngIf="view !== 'customers'">
+        <label *ngIf="view === 'fleet'">{{ 'workspaceStatus' | translate }}<select name="fleetFilter" [ngModel]="fleetFilter" (ngModelChange)="fleetFilterChanged($event)"><option value="all">{{ 'all' | translate }}</option><option value="disponible">{{ 'workspacePeriodAvailable' | translate }}</option><option value="reservee">{{ 'booked' | translate }}</option><option value="vendu">{{ 'vendu' | translate }}</option></select></label>
+        <ng-container *ngIf="view !== 'customers' && !(view === 'fleet' && fleetState === 'vendu')">
           <label>{{ 'workspaceFrom' | translate }}<input type="datetime-local" name="from" [(ngModel)]="from" /></label>
           <label>{{ 'workspaceTo' | translate }}<input type="datetime-local" name="to" [(ngModel)]="to" /></label>
-          <label *ngIf="view === 'fleet'">{{ 'workspaceStatus' | translate }}<select name="availability" [(ngModel)]="availability"><option value="all">{{ 'all' | translate }}</option><option value="disponible">{{ 'workspacePeriodAvailable' | translate }}</option><option value="reservee">{{ 'booked' | translate }}</option></select></label>
         </ng-container>
         <button type="submit" [disabled]="loading">{{ 'search' | translate }}</button>
       </form>
@@ -44,7 +46,7 @@
         <p *ngIf="!result.rows.length">{{ 'noData' | translate }}</p>
         <div class="table-scroll" *ngIf="result.rows.length"><table>
           <thead><tr><th>#</th><th>{{ view === 'fleet' ? ('myCars' | translate) : view === 'customers' ? ('clients' | translate) : ('reservations' | translate) }}</th><th>{{ 'workspaceAgency' | translate }}</th><th>{{ 'workspaceStatus' | translate }}</th><th *ngIf="view === 'rentals'">{{ 'workspaceFrom' | translate }} / {{ 'workspaceTo' | translate }}</th><th *ngIf="view !== 'fleet'">{{ 'workspaceAmount' | translate }}</th></tr></thead>
-          <tbody><tr *ngFor="let row of result.rows"><td>{{ row.id }}</td><td><button type="button" *ngIf="view === 'fleet'; else rowTitle" (click)="openVehicle(row)">{{ row.title }}</button><ng-template #rowTitle><button type="button" *ngIf="view === 'customers'; else plainTitle" (click)="openCustomer(row)">{{ row.title }}</button><ng-template #plainTitle><button type="button" (click)="openRental(row)">{{ row.title }}</button></ng-template></ng-template><small>{{ row.subtitle }}</small></td><td>{{ agencyName(row.agencyId) }}</td><td>{{ row.status || '—' }}</td><td *ngIf="view === 'rentals'">{{ row.from }}<br />{{ row.to }}</td><td *ngIf="view !== 'fleet'">{{ row.amount === null ? '—' : (row.amount | number:'1.2-2') }}</td></tr></tbody>
+          <tbody><tr *ngFor="let row of result.rows"><td>{{ row.id }}</td><td><button type="button" *ngIf="view === 'fleet'; else rowTitle" (click)="openVehicle(row)">{{ row.title }}</button><ng-template #rowTitle><button type="button" *ngIf="view === 'customers'; else plainTitle" (click)="openCustomer(row)">{{ row.title }}</button><ng-template #plainTitle><button type="button" (click)="openRental(row)">{{ row.title }}</button></ng-template></ng-template><small>{{ row.subtitle }}</small></td><td>{{ agencyName(row.agencyId) }}</td><td>{{ (row.status || '—') | translate }}</td><td *ngIf="view === 'rentals'">{{ row.from }}<br />{{ row.to }}</td><td *ngIf="view !== 'fleet'">{{ row.amount === null ? '—' : (row.amount | number:'1.2-2') }}</td></tr></tbody>
         </table></div>
         <nav class="pagination"><button type="button" [disabled]="result.page <= 1" (click)="load(result.page - 1)">{{ 'previous' | translate }}</button><span>{{ result.page }} / {{ result.totalPages }}</span><button type="button" [disabled]="result.page >= result.totalPages" (click)="load(result.page + 1)">{{ 'next' | translate }}</button></nav>
       </section>

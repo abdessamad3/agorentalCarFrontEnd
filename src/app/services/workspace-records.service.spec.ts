@@ -51,4 +51,7 @@ describe('Converted workspace list transport', () => {
     ready();service.load('fleet', { ...query, from: '2027-01-02T10:00', to: '2027-01-04T10:00', availability: 'disponible' }).subscribe();
     const request = http.expectOne(req => req.url === '/api/voiture');expect(request.request.params.get('dateDebut')).toBe('2027-01-02T10:00');expect(request.request.params.get('dateFin')).toBe('2027-01-04T10:00');expect(request.request.params.get('availability')).toBe('disponible');request.flush({ data: [], meta: { ...meta, total: 0 } });
   });
+  it('uses the explicit sold filter without sending a rentable period or borrowing availability labels', () => {
+    ready();let rows: any;service.load('fleet', { ...query, from: '2027-01-02T10:00', to: '2027-01-04T10:00', availability: 'disponible', voitureStatus: 'vendu' }).subscribe(value => rows = value.rows);const request = http.expectOne(req => req.url === '/api/voiture');expect(request.request.params.get('voitureStatus')).toBe('vendu');expect(request.request.params.get('availability')).toBe('all');expect(request.request.params.has('dateDebut')).toBeFalse();request.flush({ data: [{ id: 1, bureau: 11, marque: 'Sold car', voitureStatus: 'vendu', availabilityForPeriod: 'disponible' }], meta });expect(rows[0].status).toBe('vendu');
+  });
 });

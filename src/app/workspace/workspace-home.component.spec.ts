@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
 import { By } from '@angular/platform-browser';
 import { WorkspaceCustomerFormComponent } from './workspace-customer-form.component';
+import { WorkspaceVehicleFormComponent } from './workspace-vehicle-form.component';
 import { WorkspaceHomeComponent } from './workspace-home.component';
 import { AuthService } from '../services/auth.service';
 import { WorkspaceEntryService } from '../services/workspace-entry.service';
@@ -75,5 +76,14 @@ describe('Live company and agency chooser', () => {
   });
   it('supports an explicit create-only grant without requesting a denied customer list or detail', () => {
     start([companies[0]]);agency(7, ['customer.create']);fixture.componentInstance.openCreateCustomer();fixture.detectChanges();const form = fixture.debugElement.query(By.directive(WorkspaceCustomerFormComponent)).componentInstance as WorkspaceCustomerFormComponent;form.form.patchValue({ nom: 'New customer' });form.submit();http.expectOne(req => req.url === '/api/client' && req.method === 'POST').flush({ id: 42 });fixture.detectChanges();expect(fixture.componentInstance.selectedCustomer).toBeNull();expect(fixture.componentInstance.notice).toBe('genericCreated');http.expectNone(req => req.method === 'GET' && req.url.startsWith('/api/client'));
+  });
+  it('creates a scoped vehicle through the live form and opens its checked detail and private gallery', () => {
+    start([companies[0]]);agency(7, ['vehicle.view', 'vehicle.create', 'pricing.manage']);http.expectOne(req => req.url === '/api/voiture').flush({ data: [], meta });fixture.componentInstance.openCreateVehicle();fixture.detectChanges();const form = fixture.debugElement.query(By.directive(WorkspaceVehicleFormComponent)).componentInstance as WorkspaceVehicleFormComponent;
+    form.form.patchValue({ marque: 'Dacia', modele: 'Sandero', annee: 2024, kilometrageActuel: 15000, typeCarburant: 'essence', prixJour: '250.00' });form.submit();const create = http.expectOne('/api/workspaces/vehicles');expect(create.request.headers.get('X-Agency-ID')).toBe('11');create.flush({ id: 42, companyId: 7, agencyId: 11 });
+    http.expectOne(req => req.url === '/api/voiture').flush({ data: [{ id: 42, bureau: 11, marque: 'Dacia', modele: 'Sandero', voitureStatus: 'brouillon' }], meta: { ...meta, total: 1 } });fixture.detectChanges();http.expectOne('/api/voiture/42').flush({ id: 42, bureau: 11, marque: 'Dacia', modele: 'Sandero', voitureStatus: 'brouillon' });const gallery = http.expectOne(req => req.url === '/api/workspaces/vehicles/42/images');expect(gallery.request.headers.get('X-Agency-ID')).toBe('11');gallery.flush({ vehicleId: 42, items: [], page: 1, limit: 20, total: 0 });fixture.detectChanges();expect(fixture.componentInstance.creatingVehicle).toBeFalse();expect(fixture.componentInstance.selectedVehicle?.id).toBe(42);expect(fixture.nativeElement.querySelector('app-workspace-vehicle-detail')).toBeTruthy();
+  });
+  it('uses one explicit sold status filter, hides rental date inputs and returns to the ordinary default', () => {
+    start([companies[0]]);agency();http.expectOne(req => req.url === '/api/voiture').flush({ data: [], meta });const component = fixture.componentInstance;component.from = '2027-01-02T10:00';component.to = '2027-01-04T10:00';component.fleetFilterChanged('vendu');component.load();const sold = http.expectOne(req => req.url === '/api/voiture');expect(sold.request.params.get('voitureStatus')).toBe('vendu');expect(sold.request.params.has('dateDebut')).toBeFalse();sold.flush({ data: [{ id: 42, bureau: 11, marque: 'Sold', voitureStatus: 'vendu' }], meta: { ...meta, total: 1 } });fixture.detectChanges();expect(fixture.nativeElement.querySelectorAll('.filters select').length).toBe(1);expect(fixture.nativeElement.querySelector('input[type=datetime-local]')).toBeNull();expect(component.result?.rows[0].status).toBe('vendu');
+    component.fleetFilterChanged('all');component.load();const ordinary = http.expectOne(req => req.url === '/api/voiture');expect(ordinary.request.params.has('voitureStatus')).toBeFalse();ordinary.flush({ data: [], meta });
   });
 });

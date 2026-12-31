@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Subscription, skip } from 'rxjs';
+import { WorkspaceVehicleFormComponent } from './workspace-vehicle-form.component';
 import { TranslatePipe } from '../pipes/translate.pipe';
 import { PrivateDocumentScope, PrivateDocumentService } from '../services/private-document.service';
 import { WorkspaceContextService } from '../services/workspace-context.service';
@@ -13,11 +14,13 @@ const extensions: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': '
 const extensionFor = (mime: unknown) => typeof mime === 'string' && Object.hasOwn(extensions, mime) ? extensions[mime] : null;
 
 @Component({
-  selector: 'app-workspace-vehicle-detail', standalone: true, imports: [CommonModule, FormsModule, TranslatePipe],
+  selector: 'app-workspace-vehicle-detail', standalone: true, imports: [CommonModule, FormsModule, TranslatePipe, WorkspaceVehicleFormComponent],
   template: `
     <section class="vehicle-detail" [attr.aria-busy]="loading">
       <h2>{{ vehicle ? vehicle.marque + ' ' + vehicle.modele : ('myCars' | translate) }}</h2>
       <p *ngIf="loading" role="status">{{ 'loading' | translate }}</p><p *ngIf="error" role="alert">{{ error | translate }}</p>
+      <button type="button" *ngIf="canEdit && !editing" [disabled]="uploading" (click)="editing = true">{{ 'edit' | translate }}</button>
+      <app-workspace-vehicle-form *ngIf="editing && canEdit" [scope]="scope" [vehicle]="vehicle" (saved)="edited()" (cancelled)="editing = false"></app-workspace-vehicle-form>
       <dl *ngIf="vehicle"><div><dt>{{ 'registration' | translate }}</dt><dd>{{ vehicle.immatriculation }}</dd></div><div><dt>{{ 'mileage' | translate }}</dt><dd>{{ vehicle.kilometrageActuel }}</dd></div><div><dt>{{ 'fuel' | translate }}</dt><dd>{{ vehicle.typeCarburant }}</dd></div><div><dt>{{ 'color' | translate }}</dt><dd>{{ vehicle.couleur || '—' }}</dd></div></dl>
       <h3>{{ 'photos' | translate }}</h3>
       <p *ngIf="photoError" role="alert">{{ photoError | translate }}</p>
@@ -25,7 +28,7 @@ const extensionFor = (mime: unknown) => typeof mime === 'string' && Object.hasOw
       <p *ngIf="photosLoading" role="status">{{ 'loading' | translate }}</p>
       <div class="photos"><article *ngFor="let photo of photos"><img *ngIf="previews[photo.id]" [src]="previews[photo.id]" [alt]="photo.originalName" /><p>{{ photo.originalName }}</p><button type="button" (click)="download(photo)">{{ 'download' | translate }}</button></article></div>
       <nav *ngIf="total > 20"><button type="button" [disabled]="page <= 1 || photosLoading" (click)="loadPhotos(page - 1)">{{ 'previous' | translate }}</button><span>{{ page }} / {{ pages }}</span><button type="button" [disabled]="page >= pages || photosLoading" (click)="loadPhotos(page + 1)">{{ 'next' | translate }}</button></nav>
-      <form *ngIf="canUpload" (ngSubmit)="upload()">
+      <form *ngIf="canUpload && !editing" (ngSubmit)="upload()">
         <label>{{ 'chooseFile' | translate }}<input #fileInput type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" [disabled]="uploading" (change)="chooseFile($event)" /></label>
         <label>{{ 'notes' | translate }}<input name="reason" maxlength="1000" [(ngModel)]="reason" [disabled]="uploading" /></label>
         <button type="submit" [disabled]="!file || uploading">{{ (uploading ? 'uploading' : 'upload') | translate }}</button><p *ngIf="uploadError" role="alert">{{ uploadError }}</p>
@@ -37,7 +40,7 @@ export class WorkspaceVehicleDetailComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) vehicleId!: number;
   @Input({ required: true }) scope!: PrivateDocumentScope;
   @ViewChild('fileInput') fileInput?: ElementRef<HTMLInputElement>;
-  vehicle: any = null;
+  vehicle: any = null;editing = false;
   photos: VehiclePhoto[] = [];
   previews: Record<number, string> = {};
   loading = false;photosLoading = false;uploading = false;
@@ -54,6 +57,11 @@ export class WorkspaceVehicleDetailComponent implements OnChanges, OnDestroy {
   constructor(private http: HttpClient, private media: PrivateDocumentService, private context: WorkspaceContextService) {
     this.contextChanges = context.state$.pipe(skip(1)).subscribe(() => this.clear());
   }
+  get canEdit(): boolean {
+    const state = this.context.snapshot;
+    return !!this.vehicle && !!this.scope && state.company?.id === this.scope.companyId && state.agency?.id === this.scope.agencyId && this.context.allows('vehicle.update') && !['vendu', 'archive', 'decommissioned'].includes(this.vehicle.voitureStatus);
+  }
+  edited(): void { this.editing = false;this.ngOnChanges(); }
   get canUpload(): boolean {
     const state = this.context.snapshot;
     return !!this.scope && state.company?.id === this.scope.companyId && state.agency?.id === this.scope.agencyId &&
@@ -72,7 +80,7 @@ export class WorkspaceVehicleDetailComponent implements OnChanges, OnDestroy {
   }
   private clear(): void {
     this.requests.unsubscribe();this.requests = new Subscription();this.clearPhotos();
-    this.vehicle = null;this.file = null;this.reason = '';this.command = null;this.total = 0;this.page = 1;
+    this.vehicle = null;this.editing = false;this.file = null;this.reason = '';this.command = null;this.total = 0;this.page = 1;
     this.loading = false;this.photosLoading = false;this.uploading = false;this.error = '';this.photoError = '';this.uploadError = '';
   }
   ngOnDestroy(): void { this.contextChanges.unsubscribe();this.clear(); }

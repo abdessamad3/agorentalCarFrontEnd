@@ -7,11 +7,14 @@ import { WorkspaceVehicleDetailComponent } from './workspace-vehicle-detail.comp
 import { WorkspaceContextService } from '../services/workspace-context.service';
 import { AuthService } from '../services/auth.service';
 import { jwtInterceptor } from '../interceptors/jwt.interceptor';
+import { By } from '@angular/platform-browser';
+import { WorkspaceVehicleFormComponent } from './workspace-vehicle-form.component';
 
 describe('Scoped vehicle detail and private gallery', () => {
   let fixture: ComponentFixture<WorkspaceVehicleDetailComponent>;let context: WorkspaceContextService;let http: HttpTestingController;
   let created: jasmine.Spy;let revoked: jasmine.Spy;let clicked: Array<{ url: string; name: string }>;
   const original = '/api/workspaces/vehicles/42/images/9/download';
+  const vehicleData = { id: 42, bureau: 11, marque: 'Car', modele: 'One', immatriculation: 'Test', annee: 2024, kilometrageActuel: 15000, typeCarburant: 'essence', prixJour: '250.00', voitureStatus: 'disponible', climatisation: true };
   const photo = { id: 9, vehicleId: 42, companyId: 7, agencyId: 3, originalName: 'car.heic', mime: 'image/heic', url: original, displayImage: { url: original + '?variant=display', mime: 'image/webp' } };
   beforeEach(async () => {
     localStorage.clear();clicked = [];
@@ -28,7 +31,7 @@ describe('Scoped vehicle detail and private gallery', () => {
     http.expectOne('/api/workspaces/7/agencies').flush({ data: agencies });
     for (const agency of agencies) http.expectOne(`/api/workspaces/7/agencies/${agency.id}/access`).flush({ data: { companyId: 7, bureauId: agency.id, roles: ['staff'], permissions } });
     fixture = TestBed.createComponent(WorkspaceVehicleDetailComponent);fixture.componentRef.setInput('vehicleId', 42);fixture.componentRef.setInput('scope', { companyId: 7, agencyId: 11 });fixture.detectChanges();
-    const vehicle = http.expectOne('/api/voiture/42');expect(vehicle.request.headers.get('X-Agency-ID')).toBe('11');vehicle.flush({ id: 42, bureau: 11, marque: 'Car', modele: 'One', immatriculation: 'Test' });
+    const vehicle = http.expectOne('/api/voiture/42');expect(vehicle.request.headers.get('X-Agency-ID')).toBe('11');vehicle.flush(vehicleData);
     return http.expectOne(req => req.url === '/api/workspaces/vehicles/42/images');
   }
   function gallery(request: TestRequest, items: unknown[] = [], page = 1, total = items.length) { request.flush({ vehicleId: 42, items, page, total, limit: 20 }); }
@@ -64,5 +67,8 @@ describe('Scoped vehicle detail and private gallery', () => {
   });
   it('cancels old-page previews and requests bounded server pagination', () => {
     gallery(start(), [photo], 1, 21);const old = http.expectOne(photo.displayImage.url);fixture.componentInstance.loadPhotos(2);expect(old.cancelled).toBeTrue();const next = http.expectOne(req => req.url === '/api/workspaces/vehicles/42/images');expect(next.request.params.get('page')).toBe('2');expect(next.request.params.get('limit')).toBe('20');gallery(next, [], 2, 21);expect(fixture.componentInstance.page).toBe(2);expect(fixture.componentInstance.pages).toBe(2);expect(created).not.toHaveBeenCalled();
+  });
+  it('edits basic metadata without pricing permission and reloads the verified detail/gallery after success', () => {
+    gallery(start(['vehicle.view', 'vehicle.update']));fixture.detectChanges();(fixture.nativeElement.querySelector('.vehicle-detail > button') as HTMLButtonElement).click();fixture.detectChanges();const form = fixture.debugElement.query(By.directive(WorkspaceVehicleFormComponent)).componentInstance as WorkspaceVehicleFormComponent;expect(form.form.get('prixJour')?.disabled).toBeTrue();form.form.patchValue({ couleur: 'red' });form.submit();const update = http.expectOne('/api/workspaces/vehicles/42');expect(update.request.body).toEqual({ couleur: 'red' });expect(update.request.headers.get('X-Agency-ID')).toBe('11');update.flush({ id: 42 });http.expectOne('/api/voiture/42').flush({ ...vehicleData, couleur: 'red' });gallery(http.expectOne(req => req.url === '/api/workspaces/vehicles/42/images'));fixture.detectChanges();expect(fixture.componentInstance.editing).toBeFalse();expect(fixture.componentInstance.vehicle.couleur).toBe('red');expect(fixture.componentInstance.vehicle.prixJour).toBe('250.00');
   });
 });

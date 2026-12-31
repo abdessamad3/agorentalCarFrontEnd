@@ -15,7 +15,7 @@ export interface WorkspaceRow {
   readonly status: string; readonly from: string; readonly to: string; readonly amount: number | null;
 }
 export interface WorkspacePage { readonly rows: readonly WorkspaceRow[]; readonly page: number; readonly totalPages: number; readonly total: number; }
-export interface WorkspaceQuery { page: number; search: string; from: string; to: string; availability: 'all' | 'disponible' | 'reservee'; }
+export interface WorkspaceQuery { page: number; search: string; from: string; to: string; availability: 'all' | 'disponible' | 'reservee'; voitureStatus?: 'all' | 'vendu'; }
 const text = (value: unknown) => typeof value === 'string' ? value : '';
 const name = (row: any) => [text(row?.nom), text(row?.prenom)].filter(Boolean).join(' ');
 const car = (row: any) => [text(row?.marque), text(row?.modele)].filter(Boolean).join(' ');
@@ -28,13 +28,15 @@ export class WorkspaceRecordsService {
     return defer(() => {
       if (!this.context.canRead(workspaceViews[view].permission)) throw new Error('Viewing permission is required');
       const state = this.context.snapshot;
+      const sold = view === 'fleet' && query.voitureStatus === 'vendu';
       const headers = this.context.headers();
       let params = new HttpParams().set('page', query.page).set('search', query.search);
       if (view !== 'customers') {
         params = params.set('limit', 20);
-        if (query.from || query.to) params = params.set('dateDebut', query.from).set('dateFin', query.to);
+        if (!sold && (query.from || query.to)) params = params.set('dateDebut', query.from).set('dateFin', query.to);
       }
-      if (view === 'fleet') params = params.set('availability', query.availability);
+      if (view === 'fleet') params = params.set('availability', sold ? 'all' : query.availability);
+      if (sold) params = params.set('voitureStatus', 'vendu');
       return this.http.get<any>(`${environment.apiUrl}${workspaceViews[view].path}`, { headers, params }).pipe(
         map(response => {
           const meta = response?.meta;
@@ -52,7 +54,7 @@ export class WorkspaceRecordsService {
             return { id: row.id, agencyId,
               title: (view === 'fleet' ? car(row) : view === 'customers' ? name(row) : vehicle ? car(row.voiture) : '') || `#${row.id}`,
               subtitle: view === 'fleet' ? text(row.immatriculation) : view === 'customers' ? text(row.telephone) : identity && row.customerDetailsVisible === true ? name(row.client) : '',
-              status: text(view === 'fleet' ? row.availabilityForPeriod ?? row.voitureStatus : view === 'rentals' ? row.reservationStatus : ''),
+              status: text(view === 'fleet' ? row.voitureStatus === 'vendu' ? 'vendu' : row.availabilityForPeriod ?? row.voitureStatus : view === 'rentals' ? row.reservationStatus : ''),
               from: view === 'rentals' ? text(row.dateDebut) : '', to: view === 'rentals' ? text(row.dateFin) : '', amount };
           });
           return { rows, page: meta.page, totalPages: meta.totalPages, total: meta.total };
