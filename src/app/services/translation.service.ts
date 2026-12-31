@@ -9,6 +9,17 @@ interface Translations { [key: string]: { [key: string]: string } }
 export class TranslationService {
   private translations: Translations = {
     en: {
+      workspaceReviseAgreement: "Revise accepted agreement",
+      workspaceRevisionHelp: "The previous agreement remains in history. Proposed changes require a new price review and customer approval; the customer stays the same. This does not amend a confirmed rental.",
+      workspaceRevisionReason: "Reason for reopening price review",
+      workspaceAgreementHistory: "Agreement history",
+      workspaceHistoryHelp: "Saved agreements and their revisions are retained. Viewing history does not change the rental.",
+      workspaceSavedPrices: "Saved prices",
+      workspaceAgreementChanges: "Agreement changes",
+      workspaceActiveAgreement: "Current accepted agreement",
+      workspacePreviousAgreement: "Previous accepted agreement",
+      workspaceAgreementChange: "Agreement change",
+
       workspaceEditRequest: "Edit pending request",
       workspaceEditRequestHelp: "Edit dates, customer, vehicle or places before accepting a price. Changed dates require checking vehicle availability again.",
       workspaceReloadRequest: "Reload request",
@@ -1149,6 +1160,17 @@ export class TranslationService {
     },
 
     fr: {
+      workspaceReviseAgreement: "Réviser l’accord accepté",
+      workspaceRevisionHelp: "L’accord précédent reste dans l’historique. Les propositions exigent une nouvelle revue du prix et l’accord du même client. Une réservation confirmée ne peut pas être modifiée ici.",
+      workspaceRevisionReason: "Motif de réouverture de la revue du prix",
+      workspaceAgreementHistory: "Historique des accords",
+      workspaceHistoryHelp: "Les accords et leurs révisions sont conservés. La consultation ne modifie pas la réservation.",
+      workspaceSavedPrices: "Prix conservés",
+      workspaceAgreementChanges: "Modifications des accords",
+      workspaceActiveAgreement: "Accord accepté actuel",
+      workspacePreviousAgreement: "Accord accepté précédent",
+      workspaceAgreementChange: "Modification de l’accord",
+
       workspaceEditRequest: "Modifier la demande en attente",
       workspaceEditRequestHelp: "Modifiez les dates, le client, le véhicule ou les lieux avant l’acceptation du prix. Les nouvelles dates nécessitent une nouvelle vérification de disponibilité.",
       workspaceReloadRequest: "Recharger la demande",
@@ -2256,6 +2278,17 @@ export class TranslationService {
     },
 
     ar: {
+      workspaceReviseAgreement: "مراجعة العرض المقبول",
+      workspaceRevisionHelp: "العرض القديم كيبقى فالتاريخ. التغييرات كتحتاج مراجعة الثمن وموافقة جديدة من نفس الزبون. الحجز المؤكد ما كيتبدلش من هنا.",
+      workspaceRevisionReason: "سبب إعادة مراجعة الثمن",
+      workspaceAgreementHistory: "تاريخ العروض والتغييرات",
+      workspaceHistoryHelp: "العروض المحفوظة والتغييرات كيبقاو فالتاريخ. المشاهدة ما كتبدّلش الحجز.",
+      workspaceSavedPrices: "الأثمنة المحفوظة",
+      workspaceAgreementChanges: "تغييرات العروض",
+      workspaceActiveAgreement: "العرض المقبول الحالي",
+      workspacePreviousAgreement: "العرض المقبول السابق",
+      workspaceAgreementChange: "تغيير العرض",
+
       workspaceEditRequest: "تعديل الطلب المعلّق",
       workspaceEditRequestHelp: "بدّل التواريخ، الزبون، الطوموبيل أو البلايص قبل قبول الثمن. إلا تبدلات التواريخ خاص مراجعة توفر الطوموبيل من جديد.",
       workspaceReloadRequest: "تحديث الطلب",
