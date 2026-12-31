@@ -41,14 +41,15 @@
         <p *ngIf="!result.rows.length">{{ 'noData' | translate }}</p>
         <div class="table-scroll" *ngIf="result.rows.length"><table>
           <thead><tr><th>#</th><th>{{ view === 'fleet' ? ('myCars' | translate) : view === 'customers' ? ('clients' | translate) : ('reservations' | translate) }}</th><th>{{ 'workspaceAgency' | translate }}</th><th>{{ 'workspaceStatus' | translate }}</th><th *ngIf="view === 'rentals'">{{ 'workspaceFrom' | translate }} / {{ 'workspaceTo' | translate }}</th><th *ngIf="view !== 'fleet'">{{ 'workspaceAmount' | translate }}</th></tr></thead>
-          <tbody><tr *ngFor="let row of result.rows"><td>{{ row.id }}</td><td><button type="button" *ngIf="view === 'fleet'; else rowTitle" (click)="openVehicle(row)">{{ row.title }}</button><ng-template #rowTitle><button type="button" *ngIf="view === 'customers'; else plainTitle" (click)="openCustomer(row)">{{ row.title }}</button><ng-template #plainTitle><strong>{{ row.title }}</strong></ng-template></ng-template><small>{{ row.subtitle }}</small></td><td>{{ agencyName(row.agencyId) }}</td><td>{{ row.status || '—' }}</td><td *ngIf="view === 'rentals'">{{ row.from }}<br />{{ row.to }}</td><td *ngIf="view !== 'fleet'">{{ row.amount === null ? '—' : (row.amount | number:'1.2-2') }}</td></tr></tbody>
+          <tbody><tr *ngFor="let row of result.rows"><td>{{ row.id }}</td><td><button type="button" *ngIf="view === 'fleet'; else rowTitle" (click)="openVehicle(row)">{{ row.title }}</button><ng-template #rowTitle><button type="button" *ngIf="view === 'customers'; else plainTitle" (click)="openCustomer(row)">{{ row.title }}</button><ng-template #plainTitle><button type="button" (click)="openRental(row)">{{ row.title }}</button></ng-template></ng-template><small>{{ row.subtitle }}</small></td><td>{{ agencyName(row.agencyId) }}</td><td>{{ row.status || '—' }}</td><td *ngIf="view === 'rentals'">{{ row.from }}<br />{{ row.to }}</td><td *ngIf="view !== 'fleet'">{{ row.amount === null ? '—' : (row.amount | number:'1.2-2') }}</td></tr></tbody>
         </table></div>
         <nav class="pagination"><button type="button" [disabled]="result.page <= 1" (click)="load(result.page - 1)">{{ 'previous' | translate }}</button><span>{{ result.page }} / {{ result.totalPages }}</span><button type="button" [disabled]="result.page >= result.totalPages" (click)="load(result.page + 1)">{{ 'next' | translate }}</button></nav>
       </section>
-      <section *ngIf="(selectedVehicle || selectedCustomer) && detailScope">
+      <section *ngIf="(selectedVehicle || selectedCustomer || selectedRental) && detailScope">
         <button type="button" (click)="closeDetail()">{{ 'close' | translate }}</button>
         <app-workspace-vehicle-detail *ngIf="selectedVehicle" [vehicleId]="selectedVehicle.id" [scope]="detailScope"></app-workspace-vehicle-detail>
         <app-workspace-customer-detail *ngIf="selectedCustomer" [customerId]="selectedCustomer.id" [scope]="detailScope"></app-workspace-customer-detail>
+        <app-workspace-rental-detail *ngIf="selectedRental" [rentalId]="selectedRental.id" [scope]="detailScope"></app-workspace-rental-detail>
       </section>
     </ng-container>
   </ng-container>

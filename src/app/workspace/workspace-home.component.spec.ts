@@ -61,4 +61,8 @@ describe('Live company and agency chooser', () => {
     const request = http.expectOne('/api/client/42');expect(request.request.headers.get('X-Agency-ID')).toBe('11');request.flush({ id: 42, bureauId: 11, nom: 'Customer' });fixture.detectChanges();
     const documents = http.expectOne('/api/client/42/documents');expect(documents.request.headers.get('X-Company-ID')).toBe('7');documents.flush([]);fixture.detectChanges();expect(fixture.nativeElement.querySelector('app-workspace-customer-detail')).toBeTruthy();expect(fixture.nativeElement.querySelector('.cd-manage-btn')).toBeNull();
   });
+  it('opens a rental detail with its actual agency while keeping unauthorized amounts hidden', () => {
+    start([companies[0]]);agency(7, ['rental.view']);http.expectOne(req => req.url === '/api/reservation').flush({ data: [{ id: 42, bureau: 11, reservationStatus: 'confirmed' }], meta: { ...meta, total: 1 } });fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.results tbody button') as HTMLButtonElement).click();fixture.detectChanges();const request = http.expectOne('/api/reservation/42');expect(request.request.headers.get('X-Agency-ID')).toBe('11');request.flush({ id: 42, bureau: 11, reservationStatus: 'confirmed', amountsVisible: false });fixture.detectChanges();expect(fixture.nativeElement.querySelector('app-workspace-rental-detail')).toBeTruthy();expect(fixture.componentInstance.selectedRental?.id).toBe(42);
+  });
 });

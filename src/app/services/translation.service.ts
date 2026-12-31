@@ -9,6 +9,13 @@ interface Translations { [key: string]: { [key: string]: string } }
 export class TranslationService {
   private translations: Translations = {
     en: {
+      workspaceRentalStatus: "Rental status",
+      workspacePricingStatus: "Price status",
+      workspaceAcceptedQuote: "Accepted quote",
+      workspaceReviewRequired: "Price review required",
+      workspaceAcceptedPending: "Accepted — awaiting confirmation",
+      workspaceLegacyPrice: "Existing agreement",
+
       archiveAction: "Archive",
       archiveDocumentConfirm: "Archive this document?",
       workspaceTitle: "Workspace",
@@ -1092,6 +1099,13 @@ export class TranslationService {
     },
 
     fr: {
+      workspaceRentalStatus: "Statut de location",
+      workspacePricingStatus: "Statut du prix",
+      workspaceAcceptedQuote: "Devis accepté",
+      workspaceReviewRequired: "Prix à vérifier",
+      workspaceAcceptedPending: "Accepté — confirmation en attente",
+      workspaceLegacyPrice: "Accord existant",
+
       archiveAction: "Archiver",
       archiveDocumentConfirm: "Archiver ce document ?",
       workspaceTitle: "Espace de travail",
@@ -2142,6 +2156,13 @@ export class TranslationService {
     },
 
     ar: {
+      workspaceRentalStatus: "حالة الكراء",
+      workspacePricingStatus: "حالة الثمن",
+      workspaceAcceptedQuote: "عرض الثمن المقبول",
+      workspaceReviewRequired: "الثمن يحتاج للمراجعة",
+      workspaceAcceptedPending: "مقبول — في انتظار التأكيد",
+      workspaceLegacyPrice: "اتفاق سابق",
+
       archiveAction: "أرشفة",
       archiveDocumentConfirm: "هل تريد أرشفة هذه الوثيقة؟",
       workspaceTitle: "فضاء العمل",
