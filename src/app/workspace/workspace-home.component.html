@@ -24,7 +24,10 @@
     <ng-container *ngIf="context.snapshot.status === 'ready'">
       <nav class="views" [attr.aria-label]="'workspaceTitle' | translate">
         <ng-container *ngFor="let option of views"><button type="button" *ngIf="context.canRead(option.permission)" [class.active]="view === option.id" [attr.aria-pressed]="view === option.id" (click)="choose(option.id)">{{ option.label | translate }}</button></ng-container>
+        <button type="button" *ngIf="canCreateCustomer" (click)="openCreateCustomer()">+ {{ 'newClient' | translate }}</button>
       </nav>
+      <p *ngIf="notice" role="status">{{ notice | translate }}</p>
+      <app-workspace-customer-form *ngIf="creatingCustomer && createScope" [scope]="createScope" (saved)="customerCreated($event)" (cancelled)="creatingCustomer = false; createScope = null"></app-workspace-customer-form>
       <p *ngIf="!view" role="status">{{ 'workspaceNoViews' | translate }}</p>
       <form class="filters" *ngIf="view" (ngSubmit)="load()">
         <label>{{ 'search' | translate }}<input type="search" name="search" [(ngModel)]="search" /></label>

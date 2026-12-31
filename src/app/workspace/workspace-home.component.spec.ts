@@ -3,6 +3,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
+import { By } from '@angular/platform-browser';
+import { WorkspaceCustomerFormComponent } from './workspace-customer-form.component';
 import { WorkspaceHomeComponent } from './workspace-home.component';
 import { AuthService } from '../services/auth.service';
 import { WorkspaceEntryService } from '../services/workspace-entry.service';
@@ -64,5 +66,14 @@ describe('Live company and agency chooser', () => {
   it('opens a rental detail with its actual agency while keeping unauthorized amounts hidden', () => {
     start([companies[0]]);agency(7, ['rental.view']);http.expectOne(req => req.url === '/api/reservation').flush({ data: [{ id: 42, bureau: 11, reservationStatus: 'confirmed' }], meta: { ...meta, total: 1 } });fixture.detectChanges();
     (fixture.nativeElement.querySelector('.results tbody button') as HTMLButtonElement).click();fixture.detectChanges();const request = http.expectOne('/api/reservation/42');expect(request.request.headers.get('X-Agency-ID')).toBe('11');request.flush({ id: 42, bureau: 11, reservationStatus: 'confirmed', amountsVisible: false });fixture.detectChanges();expect(fixture.nativeElement.querySelector('app-workspace-rental-detail')).toBeTruthy();expect(fixture.componentInstance.selectedRental?.id).toBe(42);
+  });
+  it('creates a customer through the live form and opens the returned scoped profile', () => {
+    start([companies[0]]);agency(7, ['customer.view', 'customer.create']);http.expectOne(req => req.url === '/api/client').flush({ data: [], meta });fixture.componentInstance.openCreateCustomer();fixture.detectChanges();
+    const form = fixture.debugElement.query(By.directive(WorkspaceCustomerFormComponent)).componentInstance as WorkspaceCustomerFormComponent;form.form.patchValue({ nom: 'New customer' });form.submit();http.expectOne(req => req.url === '/api/client' && req.method === 'POST').flush({ id: 42 });
+    http.expectOne(req => req.url === '/api/client' && req.method === 'GET').flush({ data: [{ id: 42, bureauId: 11, nom: 'New customer' }], meta: { ...meta, total: 1 } });fixture.detectChanges();http.expectOne('/api/client/42').flush({ id: 42, bureauId: 11, nom: 'New customer' });fixture.detectChanges();
+    expect(fixture.componentInstance.creatingCustomer).toBeFalse();expect(fixture.componentInstance.selectedCustomer?.id).toBe(42);expect(fixture.nativeElement.querySelector('app-workspace-customer-detail')).toBeTruthy();expect(fixture.componentInstance.notice).toBe('genericCreated');
+  });
+  it('supports an explicit create-only grant without requesting a denied customer list or detail', () => {
+    start([companies[0]]);agency(7, ['customer.create']);fixture.componentInstance.openCreateCustomer();fixture.detectChanges();const form = fixture.debugElement.query(By.directive(WorkspaceCustomerFormComponent)).componentInstance as WorkspaceCustomerFormComponent;form.form.patchValue({ nom: 'New customer' });form.submit();http.expectOne(req => req.url === '/api/client' && req.method === 'POST').flush({ id: 42 });fixture.detectChanges();expect(fixture.componentInstance.selectedCustomer).toBeNull();expect(fixture.componentInstance.notice).toBe('genericCreated');http.expectNone(req => req.method === 'GET' && req.url.startsWith('/api/client'));
   });
 });

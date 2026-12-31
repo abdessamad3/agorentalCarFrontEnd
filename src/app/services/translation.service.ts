@@ -9,6 +9,7 @@ interface Translations { [key: string]: { [key: string]: string } }
 export class TranslationService {
   private translations: Translations = {
     en: {
+      workspaceCustomerName: "Name",
       workspaceRentalStatus: "Rental status",
       workspacePricingStatus: "Price status",
       workspaceAcceptedQuote: "Accepted quote",
@@ -1099,6 +1100,7 @@ export class TranslationService {
     },
 
     fr: {
+      workspaceCustomerName: "Nom",
       workspaceRentalStatus: "Statut de location",
       workspacePricingStatus: "Statut du prix",
       workspaceAcceptedQuote: "Devis accepté",
@@ -2156,6 +2158,7 @@ export class TranslationService {
     },
 
     ar: {
+      workspaceCustomerName: "الاسم",
       workspaceRentalStatus: "حالة الكراء",
       workspacePricingStatus: "حالة الثمن",
       workspaceAcceptedQuote: "عرض الثمن المقبول",

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
+import { WorkspaceCustomerFormComponent } from './workspace-customer-form.component';
 import { WorkspaceRentalDetailComponent } from './workspace-rental-detail.component';
 import { WorkspaceCustomerDetailComponent } from './workspace-customer-detail.component';
 import { WorkspaceVehicleDetailComponent } from './workspace-vehicle-detail.component';
@@ -15,7 +16,7 @@ import { WorkspacePage, WorkspaceRecordsService, WorkspaceView, WorkspaceRow, wo
 
 @Component({
   selector: 'app-workspace-home', standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe, WorkspaceVehicleDetailComponent, WorkspaceCustomerDetailComponent, WorkspaceRentalDetailComponent],
+  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe, WorkspaceVehicleDetailComponent, WorkspaceCustomerDetailComponent, WorkspaceRentalDetailComponent, WorkspaceCustomerFormComponent],
   templateUrl: './workspace-home.component.html', styleUrl: './workspace-home.component.css',
 })
 export class WorkspaceHomeComponent implements OnInit, OnDestroy {
@@ -26,6 +27,9 @@ export class WorkspaceHomeComponent implements OnInit, OnDestroy {
   result: WorkspacePage | null = null;
   loading = false;
   error = '';
+  creatingCustomer = false;
+  createScope: PrivateDocumentScope | null = null;
+  notice = '';
   selectedVehicle: WorkspaceRow | null = null;
   selectedCustomer: WorkspaceRow | null = null;
   selectedRental: WorkspaceRow | null = null;
@@ -39,6 +43,7 @@ export class WorkspaceHomeComponent implements OnInit, OnDestroy {
     if (this.entry.snapshot.status === 'tenant') this.context.discover();
     this.subscriptions.add(this.context.state$.subscribe(state => {
       this.request?.unsubscribe();this.result = null;this.selectedVehicle = null;this.selectedCustomer = null;this.selectedRental = null;this.detailScope = null;this.error = '';this.loading = false;
+      this.creatingCustomer = false;this.createScope = null;this.notice = '';
       this.search = '';this.from = '';this.to = '';this.availability = 'all';
       if (state.status !== 'ready') { this.view = null;return; }
       this.view = this.views.find(view => this.context.canRead(view.permission))?.id ?? null;
@@ -51,6 +56,23 @@ export class WorkspaceHomeComponent implements OnInit, OnDestroy {
   choose(view: WorkspaceView): void {
     if (!this.context.canRead(workspaceViews[view].permission)) return;
     this.view = view;this.search = '';this.from = '';this.to = '';this.availability = 'all';this.load();
+  }
+  get canCreateCustomer(): boolean { return this.context.allows('customer.create') && !!this.context.snapshot.agency; }
+  openCreateCustomer(): void {
+    const { company, agency } = this.context.snapshot;
+    if (!this.canCreateCustomer || !company || !agency) return;
+    this.closeDetail();this.notice = '';this.creatingCustomer = true;this.createScope = { companyId: company.id, agencyId: agency.id };
+  }
+  customerCreated(id: number): void {
+    const { company, agency } = this.context.snapshot;
+    if (!Number.isSafeInteger(id) || id < 1 || !this.canCreateCustomer || !company || !agency) return;
+    this.creatingCustomer = false;this.createScope = null;
+    if (this.context.canRead('customer.view')) {
+      this.choose('customers');
+      this.selectedCustomer = { id, agencyId: agency.id, title: `#${id}`, subtitle: '', status: '', from: '', to: '', amount: null };
+      this.detailScope = { companyId: company.id, agencyId: agency.id };
+    }
+    this.notice = 'genericCreated';
   }
   openVehicle(row: WorkspaceRow): void {
     const company = this.context.snapshot.company;

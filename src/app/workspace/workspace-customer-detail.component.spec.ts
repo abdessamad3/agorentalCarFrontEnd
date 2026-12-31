@@ -7,6 +7,7 @@ import { WorkspaceCustomerDetailComponent } from './workspace-customer-detail.co
 import { WorkspaceContextService } from '../services/workspace-context.service';
 import { AuthService } from '../services/auth.service';
 import { ClientDocumentsComponent } from '../client/client-documents/client-documents.component';
+import { WorkspaceCustomerFormComponent } from './workspace-customer-form.component';
 
 describe('Scoped customer detail and document capabilities', () => {
   let fixture: ComponentFixture<WorkspaceCustomerDetailComponent>;let context: WorkspaceContextService;let http: HttpTestingController;
@@ -47,5 +48,9 @@ describe('Scoped customer detail and document capabilities', () => {
   });
   it('distinguishes a visible real zero balance from an absent financial value', () => {
     start(['customer.view', 'report.financial_view']).flush({ ...customer, outstandingDebt: 0 });fixture.detectChanges();expect(fixture.componentInstance.debt).toBe(0);fixture.componentInstance.loadCustomer();http.expectOne('/api/client/42').flush({ id: 42, bureauId: 11, nom: 'Customer' });expect(fixture.componentInstance.debt).toBeNull();
+  });
+  it('edits through the real selected-agency form and reloads the updated profile', () => {
+    start(['customer.view', 'customer.update']).flush(customer);fixture.detectChanges();(fixture.nativeElement.querySelector('.customer-detail > button') as HTMLButtonElement).click();fixture.detectChanges();
+    const form = fixture.debugElement.query(By.directive(WorkspaceCustomerFormComponent)).componentInstance as WorkspaceCustomerFormComponent;form.form.patchValue({ telephone: '0600000002' });form.submit();const request = http.expectOne('/api/client/42');expect(request.request.method).toBe('PUT');expect(request.request.body).toEqual({ telephone: '0600000002' });request.flush({});http.expectOne('/api/client/42').flush({ ...customer, telephone: '0600000002' });fixture.detectChanges();expect(fixture.componentInstance.editing).toBeFalse();expect(fixture.componentInstance.customer.telephone).toBe('0600000002');expect(fixture.nativeElement.querySelector('app-workspace-customer-form')).toBeNull();
   });
 });
