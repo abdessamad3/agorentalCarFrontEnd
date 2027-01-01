@@ -1,3 +1,5 @@
+import { By } from '@angular/platform-browser';
+import { WorkspaceLinkedCashCorrectionComponent } from './workspace-linked-cash-correction.component';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -42,4 +44,6 @@ describe('Separate residual cash request and authorized decision workflow', () =
   it('sends selected status filters and restarts pagination after a status change', () => { const c = start();listing(c);c.status = 'approved';const req = listing(c, [], 2);expect(req.request.params.get('status')).toBe('approved');expect(req.request.params.get('page')).toBe('1'); });
   it('cancels pending decisions and clears private reasons on company change', () => { const c = start();select(c);c.decisionConfirmed = true;c.decide('approve');const req = http.expectOne('/api/financial-accounts/3/cash-settlements/9/approve');context.clear();expect(req.cancelled).toBeTrue();expect(c.pendingCommand).toBeNull();expect(c.decisionReason).toBe('');expect(c.rows).toEqual([]); });
   it('prevents duplicate decision clicks while the original posting is pending', () => { const c = start();select(c);c.decisionConfirmed = true;c.decide('approve');http.expectOne('/api/financial-accounts/3/cash-settlements/9/approve');c.decide('approve');c.retry();http.expectNone(r => r.method === 'POST'); });
+  it('mounts the actual linked review only for approved settlement details without automatic reads', () => { const c = start([...grants, 'rental.view', 'customer.view', 'vehicle.view', 'pricing.view', 'payment.correct']);select(c, state('approved'));fixture.detectChanges();const child = fixture.debugElement.query(By.directive(WorkspaceLinkedCashCorrectionComponent)).componentInstance as WorkspaceLinkedCashCorrectionComponent;expect(child.eligible).toBeTrue();expect(child.settlement.request.id).toBe(9);http.expectNone('/api/reservation');child.loadRentals();const req = http.expectOne(r => r.url === '/api/reservation');expect(req.request.headers.get('X-Agency-ID')).toBe('11');req.flush({ data: [], meta: { total: 0, page: 1, totalPages: 1 } });const changed = spyOn(c.changed, 'emit');child.changed.emit();expect(changed).toHaveBeenCalledTimes(1); });
+
 });
