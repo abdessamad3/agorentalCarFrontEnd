@@ -9,6 +9,15 @@ interface Translations { [key: string]: { [key: string]: string } }
 export class TranslationService {
   private translations: Translations = {
     en: {
+      workspaceCustomerCreditHistoryHelp: "Retained customer credit is money owed to the customer. It is separate from customer debt, account cash and rental income. Reading these balances does not use or refund them.",
+      workspaceLoadCustomerCredits: "Load customer credits",
+      workspaceTotalAvailableCustomerCredit: "Total available customer credit",
+      workspaceCreditTotalAllPages: "This server-verified available total includes all pages.",
+      workspaceSourceReceipt: "Source receipt",
+      workspaceRentalReference: "Rental reference",
+      workspaceEffectiveCreditAmount: "Current credit capacity",
+      workspaceOriginalCreditAmount: "Original credit amount before correction",
+      workspaceTotalUsedCredit: "Credit used in total",
       workspaceCashSettlement: "Residual cash settlement",
       workspaceCreditFeeExecution: "Apply an approved credit fee allocation",
       workspaceCreditFeeExecutionHelp: "Separate execution requires credit-use and cancellation authority. The server rechecks the exact approved sources atomically. It cancels the rental, retains the approved credit fee and restores the remainder; it does not return cash or approve extra fee debt.",
@@ -1507,6 +1516,15 @@ export class TranslationService {
     },
 
     fr: {
+      workspaceCustomerCreditHistoryHelp: "L’avoir conservé est une somme due au client, distincte de sa dette, de la trésorerie et du revenu locatif. Consulter ces soldes ne les utilise ni ne les rembourse.",
+      workspaceLoadCustomerCredits: "Charger les avoirs client",
+      workspaceTotalAvailableCustomerCredit: "Total des avoirs disponibles",
+      workspaceCreditTotalAllPages: "Ce total disponible vérifié par le serveur inclut toutes les pages.",
+      workspaceSourceReceipt: "Reçu d’origine",
+      workspaceRentalReference: "Référence de location",
+      workspaceEffectiveCreditAmount: "Montant actuel de l’avoir",
+      workspaceOriginalCreditAmount: "Montant initial de l’avoir avant correction",
+      workspaceTotalUsedCredit: "Total d’avoir utilisé",
       workspaceCashSettlement: "Régularisation résiduelle de caisse",
       workspaceCreditFeeExecution: "Appliquer une affectation d’avoir approuvée",
       workspaceCreditFeeExecutionHelp: "L’exécution distincte exige les droits d’utilisation d’avoir et d’annulation. Le serveur revérifie atomiquement les sources exactes approuvées. Il annule la location, retient les frais approuvés et restaure le reste sans remboursement d’espèces ni approbation de dette supplémentaire.",
@@ -2972,6 +2990,15 @@ export class TranslationService {
     },
 
     ar: {
+      workspaceCustomerCreditHistoryHelp: "رصيد الزبون هو فلوس عند الشركة خاصها للزبون. مفصول على الدين اللي عليه، وعلى الصندوق ومدخول الكراء. الاطلاع عليه ما كيستعملوش وما كيرجعوش.",
+      workspaceLoadCustomerCredits: "شوف أرصدة الزبون",
+      workspaceTotalAvailableCustomerCredit: "مجموع الرصيد المتاح للزبون",
+      workspaceCreditTotalAllPages: "هاد المجموع محسوب ومراجع فالسيرفر وكيشمل الصفحات كاملة.",
+      workspaceSourceReceipt: "الوصل الأصلي",
+      workspaceRentalReference: "مرجع الكراء",
+      workspaceEffectiveCreditAmount: "قيمة الرصيد الحالية",
+      workspaceOriginalCreditAmount: "قيمة الرصيد الأصلية قبل التصحيح",
+      workspaceTotalUsedCredit: "مجموع الرصيد المستعمل",
       workspaceCashSettlement: "تسوية الفرق المتبقي فالصندوق",
       workspaceCreditFeeExecution: "تطبيق توزيع الرصيد الموافق عليه",
       workspaceCreditFeeExecutionHelp: "التنفيذ مستقل وكيحتاج صلاحية استعمال الرصيد والإلغاء. السيرفر كيراجع نفس المصادر الموافق عليها فعملية وحدة. كيلغي الكراء ويحتفظ بالمصاريف الموافق عليها من الرصيد ويرجع الباقي، بلا رد نقدي ولا موافقة على دين إضافي.",

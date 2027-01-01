@@ -1,3 +1,4 @@
+import { WorkspaceCustomerCreditsComponent } from './workspace-customer-credits.component';
 import { Component, Input, OnChanges, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
@@ -10,7 +11,7 @@ import { WorkspaceContextService } from '../services/workspace-context.service';
 import { environment } from '../../environments/environment';
 
 @Component({
-  selector: 'app-workspace-customer-detail', standalone: true, imports: [CommonModule, TranslatePipe, ClientDocumentsComponent, WorkspaceCustomerFormComponent],
+  selector: 'app-workspace-customer-detail', standalone: true, imports: [CommonModule, TranslatePipe, ClientDocumentsComponent, WorkspaceCustomerFormComponent, WorkspaceCustomerCreditsComponent],
   template: `
     <section class="customer-detail" [attr.aria-busy]="loading">
       <p *ngIf="loading" role="status">{{ 'loading' | translate }}</p><p *ngIf="error" role="alert">{{ error | translate }}</p>
@@ -19,6 +20,7 @@ import { environment } from '../../environments/environment';
         <button type="button" *ngIf="canEdit && !editing" (click)="editing = true">{{ 'edit' | translate }}</button>
         <app-workspace-customer-form *ngIf="editing && canEdit" [scope]="scope" [customer]="customer" (saved)="edited()" (cancelled)="editing = false"></app-workspace-customer-form>
         <dl><div><dt>{{ 'telephone' | translate }}</dt><dd>{{ customer.telephone || '—' }}</dd></div><div><dt>CIN</dt><dd>{{ customer.cin || '—' }}</dd></div><div><dt>{{ 'drivingLicenceDocLbl' | translate }}</dt><dd>{{ customer.permisConduite || '—' }}</dd></div><div *ngIf="canSeeMoney"><dt>{{ 'workspaceAmount' | translate }}</dt><dd>{{ debt === null ? '—' : (debt | number:'1.2-2') }}</dd></div></dl>
+        <app-workspace-customer-credits *ngIf="!editing" [customerId]="customerId" [scope]="scope"></app-workspace-customer-credits>
         <app-client-documents *ngIf="documentActions && !editing" [clientId]="customerId" [client]="customer" [workspace]="scope" [capabilities]="capabilities" (clientUpdated)="loadCustomer()"></app-client-documents>
       </ng-container>
     </section>`,
