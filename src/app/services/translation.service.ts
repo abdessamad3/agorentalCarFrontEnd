@@ -9,6 +9,16 @@ interface Translations { [key: string]: { [key: string]: string } }
 export class TranslationService {
   private translations: Translations = {
     en: {
+      workspaceCustomerCreditRefunds: "Customer credit refunds",
+      workspaceCustomerCreditRefundHelp: "Record money actually returned from this credit, in full or in part. Fresh available credit, an outgoing cash/bank account, actual time and final confirmation are required. This does not initiate a bank transfer or alter rental principal.",
+      workspaceLoadCreditRefunds: "Load credit refund history",
+      workspaceHistoricalCreditAfterRefund: "Available credit immediately after this refund (historical):",
+      workspaceActualCreditRefundAmount: "Amount actually returned from credit",
+      workspaceConfirmActualCreditRefund: "The customer has actually received this refund from the selected account.",
+      workspaceRecordActualCreditRefund: "Record actual credit refund",
+      workspaceCreditRefundUncertain: "Refund outcome is not verified. Retry the identical command to avoid recording the money twice.",
+      workspaceRetryCreditRefund: "Retry the same credit refund",
+      workspaceCreditRefundRefresh: "Reload current credit refund history and review the actual refund before another attempt.",
       workspaceChooseCredit: "Choose this credit",
       workspaceRentalCreditUses: "Customer credit applied to this rental",
       workspaceRentalCreditUseHelp: "Choose credit from the same customer and another source rental, enter an amount and record the customer’s agreement. Independent credit-use authority is required. No money enters cash or bank accounts.",
@@ -1529,6 +1539,16 @@ export class TranslationService {
     },
 
     fr: {
+      workspaceCustomerCreditRefunds: "Remboursements de l’avoir client",
+      workspaceCustomerCreditRefundHelp: "Enregistrez les fonds réellement rendus sur cet avoir, en totalité ou en partie. Avoir disponible actualisé, compte de sortie, date réelle et confirmation sont requis. Aucun virement bancaire n’est initié et le principal locatif reste indépendant.",
+      workspaceLoadCreditRefunds: "Charger les remboursements d’avoir",
+      workspaceHistoricalCreditAfterRefund: "Avoir disponible juste après ce remboursement (historique) :",
+      workspaceActualCreditRefundAmount: "Montant d’avoir réellement rendu",
+      workspaceConfirmActualCreditRefund: "Le client a effectivement reçu ce remboursement depuis le compte sélectionné.",
+      workspaceRecordActualCreditRefund: "Enregistrer le remboursement réel",
+      workspaceCreditRefundUncertain: "Résultat non vérifié. Réessayez la commande identique pour éviter un double enregistrement.",
+      workspaceRetryCreditRefund: "Réessayer le même remboursement",
+      workspaceCreditRefundRefresh: "Rechargez les remboursements actualisés et vérifiez le remboursement réel avant un autre essai.",
       workspaceChooseCredit: "Choisir cet avoir",
       workspaceRentalCreditUses: "Avoir client affecté à cette location",
       workspaceRentalCreditUseHelp: "Choisissez un avoir du même client issu d’une autre location, saisissez le montant et confirmez l’accord du client. Le droit d’utilisation d’avoir est indépendant. Aucun encaissement en caisse ou en banque.",
@@ -3016,6 +3036,16 @@ export class TranslationService {
     },
 
     ar: {
+      workspaceCustomerCreditRefunds: "رد رصيد الزبون",
+      workspaceCustomerCreditRefundHelp: "سجل الفلوس اللي ترجعو فعلاً من هاد الرصيد، كاملة ولا جزء منها. خاص رصيد محيّن وحساب الخروج والتاريخ الحقيقي والتأكيد. هاد التسجيل ما كيديرش تحويل بنكي وما كيبدلش أصل ثمن الكراء.",
+      workspaceLoadCreditRefunds: "شوف تاريخ رد الرصيد",
+      workspaceHistoricalCreditAfterRefund: "الرصيد اللي كان متاح مباشرة من بعد هاد الرد، ماشي الرصيد الحالي:",
+      workspaceActualCreditRefundAmount: "المبلغ اللي ترجع فعلاً من الرصيد",
+      workspaceConfirmActualCreditRefund: "الزبون توصل فعلاً بهاد المبلغ من الحساب المختار.",
+      workspaceRecordActualCreditRefund: "سجل رد الرصيد الفعلي",
+      workspaceCreditRefundUncertain: "النتيجة ما تأكداتش. عاود نفس الطلب باش ما يتسجلش خروج الفلوس جوج مرات.",
+      workspaceRetryCreditRefund: "عاود نفس طلب رد الرصيد",
+      workspaceCreditRefundRefresh: "حدّث تاريخ رد الرصيد وراجع شنو ترجع فعلاً قبل محاولة جديدة.",
       workspaceChooseCredit: "اختار هاد الرصيد",
       workspaceRentalCreditUses: "رصيد الزبون المستعمل فهاد الحجز",
       workspaceRentalCreditUseHelp: "اختار رصيد ديال نفس الزبون جا من حجز آخر، دخل المبلغ وسجل موافقة الزبون. خاص صلاحية استعمال الرصيد بوحدها. ما كتدخل حتى فلوس جديدة للصندوق ولا البنك.",
