@@ -3,20 +3,22 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Subscription, skip } from 'rxjs';
+import { WorkspaceCashReviewComponent } from './workspace-cash-review.component';
 import { WorkspaceOpeningCorrectionComponent } from './workspace-opening-correction.component';
 import { WorkspaceAccountTransferComponent } from './workspace-account-transfer.component';
 import { WorkspaceAccountStateComponent } from './workspace-account-state.component';
 import { TranslatePipe } from '../pipes/translate.pipe';
 import { PrivateDocumentScope } from '../services/private-document.service';
 import { WorkspaceContextService } from '../services/workspace-context.service';
-import { accountId, accountInstant, accountSignedMoney, validFinancialAccount, visibleFinancialAccount } from './workspace-account-data';
+import { accountId, accountInstant, accountMovementLabel, accountSignedMoney, validFinancialAccount, visibleFinancialAccount } from './workspace-account-data';
 import { environment } from '../../environments/environment';
-const kinds = ['opening_balance', 'rental_payment', 'rental_refund', 'cancellation_fee_payment', 'customer_credit_refund', 'payment_void', 'payment_correction', 'account_transfer_in', 'account_transfer_out', 'opening_correction', 'cash_settlement', 'cash_settlement_reversal', 'expense_payment', 'transfer_bank_fee', 'rental_excess_correction', 'vehicle_bank_payment'];
+
 @Component({
-  selector: 'app-workspace-account-statement', standalone: true, imports: [CommonModule, FormsModule, TranslatePipe, WorkspaceAccountStateComponent, WorkspaceAccountTransferComponent, WorkspaceOpeningCorrectionComponent],
+  selector: 'app-workspace-account-statement', standalone: true, imports: [CommonModule, FormsModule, TranslatePipe, WorkspaceAccountStateComponent, WorkspaceAccountTransferComponent, WorkspaceOpeningCorrectionComponent, WorkspaceCashReviewComponent],
   template: `<section *ngIf="eligible" class="statement"><h3>{{ 'workspaceAccountStatement' | translate }} #{{ selectedId }}</h3><p *ngIf="account">{{ account.name }} · {{ (account.kind === 'cash' ? 'workspaceCashAccount' : 'workspaceBankAccount') | translate }}</p><p *ngIf="account?.shared">{{ 'workspaceSharedBankChannel' | translate }}</p><p *ngIf="balance !== null">{{ 'workspaceCurrentRecordedBalance' | translate }}: {{ balance }} MAD</p><p>{{ 'workspaceStatementHelp' | translate }}</p><p *ngIf="error" role="alert">{{ error | translate }}</p><p *ngIf="busy" role="status">{{ 'loading' | translate }}</p>
     <form *ngIf="account" (ngSubmit)="loadEntries()"><fieldset [disabled]="busy"><label>{{ 'workspaceFrom' | translate }}<input type="date" name="statementFrom" [(ngModel)]="dateFrom"></label><label>{{ 'workspaceTo' | translate }}<input type="date" name="statementTo" [(ngModel)]="dateTo"></label><button type="submit">{{ 'search' | translate }}</button></fieldset></form><small>{{ 'workspaceCompanyCalendar' | translate }} {{ calendarTimezone }}</small>
     <div class="table" *ngIf="loaded"><p *ngIf="!rows.length">{{ 'noDataAvailable' | translate }}</p><table *ngIf="rows.length"><thead><tr><th>{{ 'workspaceMovementKind' | translate }}</th><th>{{ 'date' | translate }}</th><th>{{ 'workspaceSignedAmount' | translate }}</th><th>{{ 'workspaceRecordedBy' | translate }}</th><th>{{ 'notes' | translate }}</th></tr></thead><tbody><tr *ngFor="let row of rows"><td>{{ kindLabel(row.kind) | translate }}</td><td>{{ row.occurredAt }}</td><td>{{ row.amount }} MAD</td><td>#{{ row.actorUserId }}</td><td>{{ row.reason }}</td></tr></tbody></table><nav *ngIf="total > limit"><button type="button" [disabled]="busy || page <= 1" (click)="loadEntries(page - 1)">{{ 'previous' | translate }}</button><span>{{ page }} / {{ pages }}</span><button type="button" [disabled]="busy || page >= pages" (click)="loadEntries(page + 1)">{{ 'next' | translate }}</button></nav></div>
+    <app-workspace-cash-review *ngIf="account" [account]="account" [scope]="scope" (changed)="accountChanged.emit()"></app-workspace-cash-review>
     <app-workspace-opening-correction *ngIf="account" [account]="account" [scope]="scope" (changed)="accountChanged.emit()"></app-workspace-opening-correction>
     <app-workspace-account-transfer *ngIf="account" [source]="account" [scope]="scope" (changed)="accountChanged.emit()"></app-workspace-account-transfer>
     <app-workspace-account-state *ngIf="account" [account]="account" [scope]="scope" (changed)="accountChanged.emit()"></app-workspace-account-state>
@@ -39,7 +41,7 @@ export class WorkspaceAccountStatementComponent implements OnChanges, OnDestroy 
   private validDay(value: string): boolean { if (!/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value) || Number(value.slice(0, 4)) > 9998) return false;const date = new Date(`${value}T00:00:00Z`);return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value; }
   private get validDates(): boolean { return (!this.dateFrom || this.validDay(this.dateFrom)) && (!this.dateTo || this.validDay(this.dateTo)) && (!this.dateFrom || !this.dateTo || this.dateFrom <= this.dateTo); }
   private params(): HttpParams { let p = new HttpParams();if (this.dateFrom) p = p.set('dateFrom', this.dateFrom);if (this.dateTo) p = p.set('dateTo', this.dateTo);return p; }
-  kindLabel(kind: string): string { return kinds.includes(kind) ? `workspaceMovement_${kind}` : 'workspaceOtherMovement'; }
+  kindLabel(kind: string): string { return accountMovementLabel(kind); }
   private clear(): void { this.request.unsubscribe();this.request = new Subscription();for (const [url, timer] of this.urls) { clearTimeout(timer);URL.revokeObjectURL(url); }this.urls.clear();this.account = null;this.rows = [];this.dateFrom = '';this.dateTo = '';this.calendarTimezone = '';this.loaded = false;this.busy = false;this.error = '';this.page = 1;this.total = 0;this.applied = ''; }
   ngOnDestroy(): void { this.changes.unsubscribe();this.clear(); }
   ngOnChanges(): void {

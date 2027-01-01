@@ -10,3 +10,6 @@ export function validFinancialAccount(a: any, scope: PrivateDocumentScope): bool
 export function visibleFinancialAccount(a: any): any {
   return a.shared ? { id: a.id, companyId: a.companyId, agencyId: a.agencyId, name: a.name, kind: 'bank', currency: 'MAD', scope: 'agency_movements', shared: true, sharedBankId: a.sharedBankId, status: a.status, version: a.version, balanceVisible: false, movementScope: 'selected_agency' } : a;
 }
+
+const kinds = ['opening_balance', 'rental_payment', 'rental_refund', 'cancellation_fee_payment', 'customer_credit_refund', 'payment_void', 'payment_correction', 'account_transfer_in', 'account_transfer_out', 'opening_correction', 'cash_settlement', 'cash_settlement_reversal', 'expense_payment', 'transfer_bank_fee', 'rental_excess_correction', 'vehicle_bank_payment'];
+export const accountMovementLabel = (kind: string): string => kinds.includes(kind) ? `workspaceMovement_${kind}` : 'workspaceOtherMovement';
