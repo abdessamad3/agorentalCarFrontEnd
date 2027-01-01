@@ -1,3 +1,4 @@
+import { WorkspaceRentalRefundComponent } from './workspace-rental-refund.component';
 import { WorkspaceCancellationSettlementComponent } from './workspace-cancellation-settlement.component';
 import { WorkspaceRentalCancellationComponent } from './workspace-rental-cancellation.component';
 import { Component, Input, OnChanges, OnDestroy } from '@angular/core';
@@ -18,7 +19,7 @@ const text = (value: unknown) => typeof value === 'string' ? value : '';
 const money = (value: unknown): number | null => (typeof value === 'number' || typeof value === 'string') && value !== '' && Number.isFinite(Number(value)) ? Number(value) : null;
 
 @Component({
-  selector: 'app-workspace-rental-detail', standalone: true, imports: [CommonModule, TranslatePipe, WorkspaceCancellationSettlementComponent, WorkspaceRentalCancellationComponent, WorkspacePriceReviewComponent, WorkspaceRentalFollowUpsComponent, WorkspaceRentalRequestFormComponent, WorkspaceAgreementHistoryComponent, WorkspaceRentalPaymentsComponent],
+  selector: 'app-workspace-rental-detail', standalone: true, imports: [CommonModule, TranslatePipe, WorkspaceRentalRefundComponent, WorkspaceCancellationSettlementComponent, WorkspaceRentalCancellationComponent, WorkspacePriceReviewComponent, WorkspaceRentalFollowUpsComponent, WorkspaceRentalRequestFormComponent, WorkspaceAgreementHistoryComponent, WorkspaceRentalPaymentsComponent],
   template: `
     <section class="rental-detail" [attr.aria-busy]="loading">
       <h2>{{ 'reservations' | translate }} #{{ rentalId }}</h2><p *ngIf="loading" role="status">{{ 'loading' | translate }}</p><p *ngIf="error" role="alert">{{ error | translate }}</p>
@@ -32,6 +33,7 @@ const money = (value: unknown): number | null => (typeof value === 'number' || t
         <app-workspace-price-review *ngIf="!editing" [rental]="rental" [scope]="scope" (accepted)="ngOnChanges()"></app-workspace-price-review>
         <app-workspace-rental-follow-ups *ngIf="!editing" [rental]="rental" [scope]="scope" (changed)="ngOnChanges()"></app-workspace-rental-follow-ups>
         <app-workspace-agreement-history *ngIf="!editing" [rental]="rental" [scope]="scope" (changed)="ngOnChanges()"></app-workspace-agreement-history>
+        <app-workspace-rental-refund *ngIf="!editing" [rental]="rental" [scope]="scope" (changed)="ngOnChanges()"></app-workspace-rental-refund>
         <app-workspace-cancellation-settlement *ngIf="!editing" [rental]="rental" [scope]="scope" (changed)="ngOnChanges()" (reload)="ngOnChanges()"></app-workspace-cancellation-settlement>
         <app-workspace-rental-cancellation *ngIf="!editing" [rental]="rental" [scope]="scope" (changed)="ngOnChanges()" (reload)="ngOnChanges()"></app-workspace-rental-cancellation>
         <app-workspace-rental-payments *ngIf="!editing" [rental]="rental" [scope]="scope" (changed)="ngOnChanges()"></app-workspace-rental-payments>
