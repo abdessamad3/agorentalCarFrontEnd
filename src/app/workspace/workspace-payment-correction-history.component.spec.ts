@@ -1,3 +1,5 @@
+import { By } from '@angular/platform-browser';
+import { WorkspacePaymentCorrectionComponent } from './workspace-payment-correction.component';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -9,8 +11,8 @@ import { AuthService } from '../services/auth.service';
 describe('Receipt correction history, allocation and credit separation', () => {
   let fixture: ComponentFixture<WorkspacePaymentCorrectionHistoryComponent>;let context: WorkspaceContextService;let http: HttpTestingController;
   const grants = ['rental.view', 'customer.view', 'vehicle.view', 'pricing.view', 'report.financial_view', 'list.export'];
-  const rental = { id: 42, bureau: 11, draftVersion: 5 };
-  const receipt = { id: 8, reservationId: 42, accountId: 3, amount: '300.00', paymentStatus: 'payee' };
+  const rental = { id: 42, bureau: 11, draftVersion: 5, reservationStatus: 'confirmed' };
+  const receipt = { id: 8, reservationId: 42, accountId: 3, amount: '300.00', paymentStatus: 'payee', customerCreditAmount: '0.00' };
   function row(extra: any = {}) { return { id: 9, receiptId: 8, reservationId: 42, previousCorrectionId: null, accountId: 3, ledgerEntryId: 20, oldAmount: '300.00', newAmount: '280.00', adjustmentAmount: '-20.00', paidAfterCorrection: '280.00', actorUserId: 10, reason: 'Correct amount entered', recordedAt: '2026-01-03T10:00:00Z', sourceVersion: 4, requestVersion: 5, newCashReceipt: '0.00', actualCustomerRefund: '0.00', correctionOnly: true, currency: 'MAD', ...extra }; }
   beforeEach(async () => { localStorage.clear();await TestBed.configureTestingModule({ imports: [WorkspacePaymentCorrectionHistoryComponent], providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { sessionChanged$: new Subject<void>() } }] }).compileComponents();http = TestBed.inject(HttpTestingController);context = TestBed.inject(WorkspaceContextService); });
   afterEach(() => { fixture?.destroy();context.clear();http.verify({ ignoreCancelled: true });localStorage.clear(); });
@@ -35,4 +37,6 @@ describe('Receipt correction history, allocation and credit separation', () => {
   it('rejects an HTML export response without creating a download', () => { const c = ready();const create = spyOn(URL, 'createObjectURL');c.exportFile('pdf');http.expectOne('/api/reservation/42/payments/8/corrections/export/pdf').flush(new Blob(['bad'], { type: 'text/html' }), { headers: { 'Content-Type': 'text/html' } });expect(create).not.toHaveBeenCalled();expect(c.error).toBe('loadError'); });
   it('reports the server export limit instead of silently truncating rows', () => { const c = ready();c.exportFile('pdf');http.expectOne('/api/reservation/42/payments/8/corrections/export/pdf').flush(new Blob([]), { status: 413, statusText: 'Narrow range' });expect(c.error).toBe('workspaceNarrowStatement'); });
   it('cancels pending exports and revokes private URLs when the company changes', () => { const c = ready();spyOn(URL, 'createObjectURL').and.returnValue('blob:private-transfers');const revoke = spyOn(URL, 'revokeObjectURL');spyOn(HTMLAnchorElement.prototype, 'click');c.exportFile('pdf');http.expectOne('/api/reservation/42/payments/8/corrections/export/pdf').flush(new Blob(['PDF']), { headers: { 'Content-Type': 'application/pdf' } });c.exportFile('excel');const pending = http.expectOne('/api/reservation/42/payments/8/corrections/export/excel');context.clear();expect(pending.cancelled).toBeTrue();expect(revoke).toHaveBeenCalledWith('blob:private-transfers');expect(c.rows).toEqual([]); });
+  it('uses real correction child and invalidates the parent only after verified success', () => { const c = start([...grants, 'payment.correct']);history(c);fixture.detectChanges();const child = fixture.debugElement.query(By.directive(WorkspacePaymentCorrectionComponent)).componentInstance as WorkspacePaymentCorrectionComponent;const stale = spyOn(c.stale, 'emit');child.amount = '250';child.reason = 'Fix recorded amount';child.confirmed = true;child.record();http.expectOne('/api/reservation/42/payments/8/corrections').flush(row({ id: 10, previousCorrectionId: 9, oldAmount: '280.00', newAmount: '250.00', adjustmentAmount: '-30.00', paidAfterCorrection: '250.00', reason: 'Fix recorded amount', sourceVersion: 5, requestVersion: 6 }));expect(stale).toHaveBeenCalledTimes(1);expect(child.pendingCommand).toBeNull(); });
+
 });
