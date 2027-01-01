@@ -24,13 +24,15 @@
     <ng-container *ngIf="context.snapshot.status === 'ready'">
       <nav class="views" [attr.aria-label]="'workspaceTitle' | translate">
         <ng-container *ngFor="let option of views"><button type="button" *ngIf="context.canRead(option.permission)" [class.active]="!financialOpen && view === option.id" [attr.aria-pressed]="!financialOpen && view === option.id" (click)="choose(option.id)">{{ option.label | translate }}</button></ng-container>
-        <button type="button" *ngIf="canReadAccounts" data-testid="financial-accounts" [class.active]="financialOpen" [attr.aria-pressed]="financialOpen" (click)="openAccounts()">{{ 'workspaceFinancialAccounts' | translate }}</button>
+        <button type="button" *ngIf="canReadAccounts" data-testid="financial-accounts" [class.active]="financialOpen && financialDestination === 'accounts'" [attr.aria-pressed]="financialOpen && financialDestination === 'accounts'" (click)="openAccounts()">{{ 'workspaceFinancialAccounts' | translate }}</button>
+        <button type="button" *ngIf="canReadAccounts" data-testid="expenses" [class.active]="financialOpen && financialDestination === 'expenses'" [attr.aria-pressed]="financialOpen && financialDestination === 'expenses'" (click)="openExpenses()">{{ 'workspaceExpenses' | translate }}</button>
         <button type="button" *ngIf="canCreateRental" (click)="openCreateRental()">+ {{ 'workspaceNewRequest' | translate }}</button>
         <button type="button" *ngIf="canCreateVehicle" (click)="openCreateVehicle()">+ {{ 'workspaceAddVehicle' | translate }}</button>
         <button type="button" *ngIf="canCreateCustomer" (click)="openCreateCustomer()">+ {{ 'newClient' | translate }}</button>
       </nav>
       <p *ngIf="financialAgencyRequired" role="status">{{ 'workspaceChooseFinancialAgency' | translate }}</p>
-      <app-workspace-financial-accounts *ngIf="financialOpen && financialScope" [scope]="financialScope"></app-workspace-financial-accounts>
+      <app-workspace-financial-accounts *ngIf="financialOpen && financialScope && financialDestination === 'accounts'" [scope]="financialScope"></app-workspace-financial-accounts>
+      <app-workspace-expenses *ngIf="financialOpen && financialScope && financialDestination === 'expenses'" [scope]="financialScope"></app-workspace-expenses>
       <p *ngIf="notice" role="status">{{ notice | translate }}</p>
       <app-workspace-rental-request-form *ngIf="creatingRental && rentalCreateScope" [scope]="rentalCreateScope" (saved)="rentalCreated($event)" (cancelled)="creatingRental = false; rentalCreateScope = null"></app-workspace-rental-request-form>
       <app-workspace-vehicle-form *ngIf="creatingVehicle && vehicleCreateScope" [scope]="vehicleCreateScope" (saved)="vehicleCreated($event)" (cancelled)="creatingVehicle = false; vehicleCreateScope = null"></app-workspace-vehicle-form>

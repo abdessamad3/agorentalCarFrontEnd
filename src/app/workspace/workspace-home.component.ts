@@ -1,3 +1,4 @@
+import { WorkspaceExpensesComponent } from './workspace-expenses.component';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -19,7 +20,7 @@ import { WorkspacePage, WorkspaceRecordsService, WorkspaceView, WorkspaceRow, wo
 
 @Component({
   selector: 'app-workspace-home', standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe, WorkspaceVehicleDetailComponent, WorkspaceCustomerDetailComponent, WorkspaceRentalDetailComponent, WorkspaceCustomerFormComponent, WorkspaceVehicleFormComponent, WorkspaceRentalRequestFormComponent, WorkspaceFinancialAccountsComponent],
+  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe, WorkspaceVehicleDetailComponent, WorkspaceCustomerDetailComponent, WorkspaceRentalDetailComponent, WorkspaceCustomerFormComponent, WorkspaceVehicleFormComponent, WorkspaceRentalRequestFormComponent, WorkspaceFinancialAccountsComponent, WorkspaceExpensesComponent],
   templateUrl: './workspace-home.component.html', styleUrl: './workspace-home.component.css',
 })
 export class WorkspaceHomeComponent implements OnInit, OnDestroy {
@@ -30,6 +31,7 @@ export class WorkspaceHomeComponent implements OnInit, OnDestroy {
   result: WorkspacePage | null = null;
   loading = false;
   error = '';
+  financialDestination: 'accounts' | 'expenses' = 'accounts';
   financialOpen = false;financialScope: PrivateDocumentScope | null = null;
   creatingRental = false;
   rentalCreateScope: PrivateDocumentScope | null = null;
@@ -52,7 +54,7 @@ export class WorkspaceHomeComponent implements OnInit, OnDestroy {
     if (this.entry.snapshot.status === 'tenant') this.context.discover();
     this.subscriptions.add(this.context.state$.subscribe(state => {
       this.request?.unsubscribe();this.result = null;this.selectedVehicle = null;this.selectedCustomer = null;this.selectedRental = null;this.detailScope = null;this.error = '';this.loading = false;
-      this.creatingCustomer = false;this.createScope = null;this.creatingVehicle = false;this.vehicleCreateScope = null;this.creatingRental = false;this.rentalCreateScope = null;this.fleetState = 'all';this.notice = '';this.financialOpen = false;this.financialScope = null;
+      this.creatingCustomer = false;this.createScope = null;this.creatingVehicle = false;this.vehicleCreateScope = null;this.creatingRental = false;this.rentalCreateScope = null;this.fleetState = 'all';this.notice = '';this.financialOpen = false;this.financialScope = null;this.financialDestination = 'accounts';
       this.search = '';this.from = '';this.to = '';this.availability = 'all';
       if (state.status !== 'ready') { this.view = null;return; }
       this.view = this.views.find(view => this.context.canRead(view.permission))?.id ?? null;
@@ -72,9 +74,10 @@ export class WorkspaceHomeComponent implements OnInit, OnDestroy {
     const { company, agency } = this.context.snapshot;if (!this.canReadAccounts || !company || !agency) return;
     this.request?.unsubscribe();this.result = null;this.loading = false;this.error = '';this.closeDetail();this.notice = '';
     this.creatingCustomer = false;this.createScope = null;this.creatingVehicle = false;this.vehicleCreateScope = null;this.creatingRental = false;this.rentalCreateScope = null;
-    this.financialScope = { companyId: company.id, agencyId: agency.id };this.financialOpen = true;
+    this.financialScope = { companyId: company.id, agencyId: agency.id };this.financialOpen = true;this.financialDestination = 'accounts';
   }
-  private closeAccounts(): void { this.financialOpen = false;this.financialScope = null; }
+  openExpenses(): void { if (!this.canReadAccounts) return;this.openAccounts();this.financialDestination = 'expenses'; }
+  private closeAccounts(): void { this.financialOpen = false;this.financialScope = null;this.financialDestination = 'accounts'; }
   get canCreateRental(): boolean { return !!this.context.snapshot.agency && ['rental.create', 'customer.view', 'vehicle.view'].every(permission => this.context.allows(permission)); }
   openCreateRental(): void {
     const { company, agency } = this.context.snapshot;
