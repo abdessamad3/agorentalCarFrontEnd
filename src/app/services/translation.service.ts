@@ -10,6 +10,12 @@ export class TranslationService {
   private translations: Translations = {
     en: {
       workspaceCashSettlement: "Residual cash settlement",
+      workspaceCustomerDebtors: "Customer debts",
+      workspaceDebtorsHelp: "Selected agency only, ranked by the outstanding amount supplied by the server. Search by name or phone. The total covers all matching customers, not just this page. Opening a customer does not collect, forgive or refund a debt.",
+      workspaceLoadDebtors: "Load customer debts",
+      workspaceFilteredDebtTotal: "Total for all filtered customers",
+      workspaceReportedDebt: "Outstanding amount",
+      workspaceCancellationFeeDebt: "Cancellation fee debt",
       workspaceLinkedCashCorrection: "Linked receipt corrections",
       workspaceLinkedCashCorrectionHelp: "Select the erroneous receipts included in this approved cash settlement. Review the full batch and its explicit effect on the settlement before saving; no customer money is refunded.",
       workspaceLinkedCorrectionRefresh: "Reload the approved settlement details and current sources before a new review.",
@@ -1378,6 +1384,12 @@ export class TranslationService {
 
     fr: {
       workspaceCashSettlement: "Régularisation résiduelle de caisse",
+      workspaceCustomerDebtors: "Dettes clients",
+      workspaceDebtorsHelp: "Agence sélectionnée uniquement, classées selon le montant dû calculé par le serveur. Recherchez par nom ou téléphone. Le total couvre tous les clients correspondants. Consulter un client ne constate ni encaissement, remise de dette ni remboursement.",
+      workspaceLoadDebtors: "Charger les dettes clients",
+      workspaceFilteredDebtTotal: "Total de tous les clients filtrés",
+      workspaceReportedDebt: "Montant dû",
+      workspaceCancellationFeeDebt: "Dette de frais d’annulation",
       workspaceLinkedCashCorrection: "Corrections de reçus liées",
       workspaceLinkedCashCorrectionHelp: "Sélectionnez les reçus erronés inclus dans ce règlement de caisse approuvé. Vérifiez le groupe et son effet explicite avant enregistrement ; aucun remboursement client réel.",
       workspaceLinkedCorrectionRefresh: "Rechargez le détail du règlement approuvé et les sources actuelles avant une nouvelle révision.",
@@ -2713,6 +2725,12 @@ export class TranslationService {
 
     ar: {
       workspaceCashSettlement: "تسوية الفرق المتبقي فالصندوق",
+      workspaceCustomerDebtors: "ديون الزبناء",
+      workspaceDebtorsHelp: "غير الوكالة المختارة، مرتبّين حسب المبلغ اللي باقي وكيحسبو السيرفر. قلّب بالاسم أو التليفون. المجموع كيشمل جميع الزبناء المطابقين ماشي غير هاد الصفحة. فتح ملف الزبون ما كيخلصش الدين وما كيسمحش فيه وما كيرجعش الفلوس.",
+      workspaceLoadDebtors: "عرض ديون الزبناء",
+      workspaceFilteredDebtTotal: "المجموع ديال جميع الزبناء المفلترين",
+      workspaceReportedDebt: "المبلغ اللي باقي",
+      workspaceCancellationFeeDebt: "دين مصاريف الإلغاء",
       workspaceLinkedCashCorrection: "تصحيحات الوصولات المرتبطة بالتسوية",
       workspaceLinkedCashCorrectionHelp: "اختار الوصولات الخاطئة اللي داخلة فهاد التسوية الموافق عليها. راجع المجموعة كاملة والتأثير الصريح على التسوية قبل الحفظ؛ هادي ما كترجعش فلوس فعلية للزبون.",
       workspaceLinkedCorrectionRefresh: "عاود حمّل تفاصيل التسوية الموافق عليها والمعطيات الحالية قبل مراجعة جديدة.",
