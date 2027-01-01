@@ -3,13 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Subscription, skip } from 'rxjs';
+import { cashIndex as index, validCashReview } from './workspace-cash-data';
 import { TranslatePipe } from '../pipes/translate.pipe';
 import { PrivateDocumentScope } from '../services/private-document.service';
 import { WorkspaceContextService } from '../services/workspace-context.service';
 import { accountId, accountInstant, accountMoney, accountMovementLabel, accountSignedMoney, validFinancialAccount } from './workspace-account-data';
 import { environment } from '../../environments/environment';
-const index = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
-const difference = (v: unknown): v is string => typeof v === 'string' && /^-?\d{1,9}\.\d{2}$/.test(v);
 @Component({
   selector: 'app-workspace-cash-review', standalone: true, imports: [CommonModule, FormsModule, TranslatePipe],
   template: `<details *ngIf="eligible" class="cash"><summary>{{ 'workspaceCashCount' | translate }}</summary><p>{{ 'workspaceCashCountHelp' | translate }}</p><nav><button type="button" [disabled]="busy || !!pendingCommand" (click)="preview()">{{ 'workspacePrepareCashCount' | translate }}</button><button type="button" [disabled]="busy" (click)="loadHistory()">{{ 'workspaceCashCountHistory' | translate }}</button></nav><p *ngIf="busy" role="status">{{ 'loading' | translate }}</p><p *ngIf="error" role="alert">{{ error | translate }}</p>
@@ -35,7 +34,7 @@ export class WorkspaceCashReviewComponent implements OnChanges, OnDestroy {
   get detailPages(): number { return Math.max(1, Math.ceil(this.detailTotal / this.limit)); }
   movementLabel(kind: string): string { return accountMovementLabel(kind); }
   private amount(): string | null { const p = /^(\d{1,8})(?:[.,](\d{1,2}))?$/.exec(String(this.countedAmount).trim());return p ? `${p[1].replace(/^0+(?=\d)/, '')}.${(p[2] ?? '').padEnd(2, '0')}` : null; }
-  private proof(r: any): boolean { return accountId(r?.id) && r.accountId === this.account.id && r.companyId === this.scope.companyId && r.agencyId === this.scope.agencyId && accountId(r.actorUserId) && index(r.sourceVersion) && r.reviewVersion === r.sourceVersion + 1 && (r.previousReviewId === null || accountId(r.previousReviewId)) && index(r.previousEntryId) && index(r.cutoffEntryId) && r.cutoffEntryId >= r.previousEntryId && index(r.entryCount) && accountSignedMoney(r.expectedAmount) && accountMoney(r.countedAmount) && difference(r.differenceAmount) && r.differenceAmount !== '-0.00' && (r.expectedAmount === r.countedAmount) === (r.differenceAmount === '0.00') && r.status === (r.differenceAmount === '0.00' ? 'matched' : 'difference_found') && (r.reason === null || typeof r.reason === 'string' && r.reason.trim().length > 0 && r.reason.length <= 1000) && (r.status === 'matched' || r.reason !== null) && accountInstant(r.recordedAt) && r.newCashMovement === '0.00'; }
+  private proof(r: any): boolean { return validCashReview(r, this.account.id, this.scope); }
   private clear(): void { this.request.unsubscribe();this.request = new Subscription();this.basis = null;this.rows = [];this.detail = null;this.entries = [];this.countedAmount = '';this.reason = '';this.confirmed = false;this.busy = false;this.error = '';this.historyLoaded = false;this.page = 1;this.total = 0;this.detailPage = 1;this.detailTotal = 0;this.pendingCommand = null; }
   ngOnChanges(): void { this.clear(); }
   ngOnDestroy(): void { this.changes.unsubscribe();this.clear(); }
