@@ -9,6 +9,22 @@ interface Translations { [key: string]: { [key: string]: string } }
 export class TranslationService {
   private translations: Translations = {
     en: {
+      workspaceOpeningCorrection: "Opening funds corrections",
+      workspaceOpeningCorrectionHelp: "Correct an opening-entry mistake with a special permission. The original entry and every correction stay in history. This changes recorded funds, not actual bank movements, rental income or customer payments.",
+      workspaceLoadOpeningHistory: "Load / refresh opening history",
+      workspaceOriginalOpening: "Original opening funds",
+      workspaceEffectiveOpening: "Effective opening funds",
+      workspaceReviewedBalance: "Recorded balance at review",
+      workspaceOpeningAdjustment: "Recorded adjustment",
+      workspaceCorrectionUncertain: "The result is uncertain. Retry this exact correction or review history before entering another.",
+      workspaceRetryCorrection: "Retry the same correction",
+      workspaceNewOpening: "Correct opening amount",
+      workspaceCorrectionTime: "Actual correction date and time",
+      workspaceCorrectionReason: "Correction reason",
+      workspaceConfirmOpeningCorrection: "I confirm this corrects opening funds and is not a new customer payment.",
+      workspaceRecordOpeningCorrection: "Record opening correction",
+      workspaceCorrectionReload: "Refresh opening history before another attempt.",
+
       workspaceAgencyTransferHistory: "Agency transfer history",
       workspaceTransferHistoryHelp: "Incoming and outgoing transfers for the selected agency. Source fees/debit stay hidden from destination-only viewers. Transfers are not rental income.",
       workspaceLoadTransfers: "Load / refresh transfers",
@@ -1261,6 +1277,22 @@ export class TranslationService {
     },
 
     fr: {
+      workspaceOpeningCorrection: "Corrections des fonds d’ouverture",
+      workspaceOpeningCorrectionHelp: "Corrigez une erreur de saisie initiale avec une permission spéciale. L’écriture originale et chaque correction restent dans l’historique. Cela corrige les fonds enregistrés, sans mouvement bancaire réel ni revenu locatif ou paiement client.",
+      workspaceLoadOpeningHistory: "Charger / actualiser l’historique initial",
+      workspaceOriginalOpening: "Fonds d’ouverture originaux",
+      workspaceEffectiveOpening: "Fonds d’ouverture effectifs",
+      workspaceReviewedBalance: "Solde enregistré lors de la revue",
+      workspaceOpeningAdjustment: "Ajustement enregistré",
+      workspaceCorrectionUncertain: "Le résultat est incertain. Réessayez la même correction ou vérifiez l’historique avant une nouvelle saisie.",
+      workspaceRetryCorrection: "Réessayer la même correction",
+      workspaceNewOpening: "Montant initial correct",
+      workspaceCorrectionTime: "Date et heure réelles de correction",
+      workspaceCorrectionReason: "Motif de correction",
+      workspaceConfirmOpeningCorrection: "Je confirme corriger les fonds d’ouverture, sans nouveau paiement client.",
+      workspaceRecordOpeningCorrection: "Enregistrer la correction initiale",
+      workspaceCorrectionReload: "Actualisez l’historique initial avant une nouvelle tentative.",
+
       workspaceAgencyTransferHistory: "Historique des transferts de l’agence",
       workspaceTransferHistoryHelp: "Transferts entrants et sortants de l’agence sélectionnée. Les frais et le débit source restent masqués aux lecteurs de destination. Les transferts ne sont pas du revenu locatif.",
       workspaceLoadTransfers: "Charger / actualiser les transferts",
@@ -2480,6 +2512,22 @@ export class TranslationService {
     },
 
     ar: {
+      workspaceOpeningCorrection: "تصحيحات رصيد الافتتاح",
+      workspaceOpeningCorrectionHelp: "صحّح خطأ فإدخال رصيد البداية بصلاحية خاصة. القيد الأصلي وكل تصحيح كيبقاو فالتاريخ. هادشي كيصحّح الفلوس المسجلة، ماشي حركة فعلية فالبنك ولا مدخول كراء ولا أداء جديد من زبون.",
+      workspaceLoadOpeningHistory: "تحميل / تحديث تاريخ رصيد البداية",
+      workspaceOriginalOpening: "رصيد الافتتاح الأصلي",
+      workspaceEffectiveOpening: "رصيد الافتتاح بعد التصحيحات",
+      workspaceReviewedBalance: "الرصيد المسجل وقت المراجعة",
+      workspaceOpeningAdjustment: "فرق التصحيح المسجل",
+      workspaceCorrectionUncertain: "نتيجة التصحيح ما واضحةش. عاود نفس العملية أو راجع التاريخ قبل إدخال تصحيح آخر.",
+      workspaceRetryCorrection: "إعادة نفس التصحيح",
+      workspaceNewOpening: "المبلغ الصحيح ديال الافتتاح",
+      workspaceCorrectionTime: "التاريخ والوقت الحقيقي ديال التصحيح",
+      workspaceCorrectionReason: "سبب التصحيح",
+      workspaceConfirmOpeningCorrection: "كنأكد أن هادشي تصحيح لرصيد البداية، ماشي أداء جديد من زبون.",
+      workspaceRecordOpeningCorrection: "تسجيل تصحيح رصيد الافتتاح",
+      workspaceCorrectionReload: "حدّث تاريخ رصيد البداية قبل محاولة أخرى.",
+
       workspaceAgencyTransferHistory: "سجل تحويلات الوكالة",
       workspaceTransferHistoryHelp: "التحويلات الداخلة والخارجة ديال الوكالة المختارة. مصاريف وخصم المصدر مخفيين على اللي كيشوف غير جهة الاستقبال. التحويل ماشي مدخول كراء.",
       workspaceLoadTransfers: "تحميل / تحديث التحويلات",
