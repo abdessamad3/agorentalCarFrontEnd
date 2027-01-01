@@ -10,6 +10,14 @@ export class TranslationService {
   private translations: Translations = {
     en: {
       workspaceCashSettlement: "Residual cash settlement",
+      workspaceReceiptCorrectionHistory: "Receipt correction history",
+      workspaceReceiptCorrectionHistoryHelp: "The original receipt remains saved. Corrected receipt amount, effective rental allocation and customer credit are separate records. This history is not a new payment or refund.",
+      workspaceLoadCorrectionHistory: "Load corrections",
+      workspaceLastCorrectedReceipt: "Latest recorded receipt amount",
+      workspaceCustomerCredit: "Customer credit",
+      workspaceAvailableCredit: "Available credit",
+      workspaceUsedCredit: "Used credit",
+      workspaceRefundedCredit: "Refunded credit",
       workspaceCashCorrectionHistory: "Linked cash correction history",
       workspaceCashCorrectionHistoryHelp: "Saved corrections and their effect on the settlement. These accounting changes are not customer refunds; amounts and filtered totals come from verified server history.",
       workspaceSettlementEffect: "Effect on settlement",
@@ -1333,6 +1341,14 @@ export class TranslationService {
 
     fr: {
       workspaceCashSettlement: "Régularisation résiduelle de caisse",
+      workspaceReceiptCorrectionHistory: "Historique des corrections du reçu",
+      workspaceReceiptCorrectionHistoryHelp: "Le reçu initial reste conservé. Le montant corrigé, l’affectation effective à la location et l’avoir client sont distincts. Cet historique ne constitue pas un nouveau paiement ou remboursement.",
+      workspaceLoadCorrectionHistory: "Charger les corrections",
+      workspaceLastCorrectedReceipt: "Dernier montant enregistré du reçu",
+      workspaceCustomerCredit: "Avoir client",
+      workspaceAvailableCredit: "Avoir disponible",
+      workspaceUsedCredit: "Avoir utilisé",
+      workspaceRefundedCredit: "Avoir remboursé",
       workspaceCashCorrectionHistory: "Historique des corrections liées de caisse",
       workspaceCashCorrectionHistoryHelp: "Corrections enregistrées et effet sur le règlement. Ces écritures ne constituent pas des remboursements client ; montants et totaux filtrés proviennent de l’historique vérifié du serveur.",
       workspaceSettlementEffect: "Effet sur le règlement",
@@ -2623,6 +2639,14 @@ export class TranslationService {
 
     ar: {
       workspaceCashSettlement: "تسوية الفرق المتبقي فالصندوق",
+      workspaceReceiptCorrectionHistory: "تاريخ تصحيحات وصل الأداء",
+      workspaceReceiptCorrectionHistoryHelp: "الوصل الأصلي كيبقى محفوظ. مبلغ الوصل المصحح، المبلغ المخصص للكراء ورصيد الزبون كيبقاو واضحين كل واحد بوحدو. هاد السجل ماشي أداء جديد ولا استرجاع فلوس.",
+      workspaceLoadCorrectionHistory: "عرض التصحيحات",
+      workspaceLastCorrectedReceipt: "آخر مبلغ مسجل للوصل",
+      workspaceCustomerCredit: "رصيد الزبون",
+      workspaceAvailableCredit: "الرصيد المتاح",
+      workspaceUsedCredit: "الرصيد المستعمل",
+      workspaceRefundedCredit: "الرصيد المسترجع",
       workspaceCashCorrectionHistory: "سجل التصحيحات المرتبطة بالصندوق",
       workspaceCashCorrectionHistoryHelp: "التصحيحات المحفوظة وتأثيرها على التسوية. هاد الحركات المحاسبية ماشي استرجاع فلوس للزبون؛ المبالغ والمجاميع المفلترة كيجيو من التاريخ المتحقق منه فالسيرفر.",
       workspaceSettlementEffect: "التأثير على التسوية",

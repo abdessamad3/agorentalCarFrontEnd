@@ -1,3 +1,5 @@
+import { By } from '@angular/platform-browser';
+import { WorkspacePaymentCorrectionHistoryComponent } from './workspace-payment-correction-history.component';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -40,4 +42,6 @@ describe('Scoped actual payment recording and receiving accounts', () => {
   it('clears old private payment state and cancels an uncertain request on company change', () => { const c = ready();c.record();const req = post();context.clear();expect(req.cancelled).toBeTrue();expect(c.pendingCommand).toBeNull();expect(c.reason).toBe('');expect(c.accounts).toEqual([]);expect(c.loaded).toBeFalse(); });
   it('clears an account selection on pagination so an off-page ID cannot be posted', () => { const c = ready();c.loadAccounts(2);const req = http.expectOne(r => r.url === '/api/financial-accounts/receiving-options');expect(c.accountId).toBeNull();expect(req.request.params.get('page')).toBe('2');req.flush({ data: [], meta: { total: 21, page: 2, limit: 20 } });expect(c.validForm).toBeFalse(); });
   it('does not reuse a stored read version after an eventless rental version mutation', () => { const c = ready();c.rental.draftVersion = 5;c.record();expect(c.canRecord).toBeFalse();http.expectNone(r => r.method === 'POST'); });
+  it('opens correction history only for a listed receipt and uses the real scoped child', () => { const c = start();const r = proof({ requestVersion: 4, sourceVersion: 3, effectiveAmount: '300.00', correctedAmount: '300.00' });history(c, { data: [r], requestVersion: 4, meta: { total: 1, page: 1, limit: 20 } });c.openCorrections(99);expect(c.selectedReceipt).toBeNull();c.openCorrections(8);fixture.detectChanges();const child = fixture.debugElement.query(By.directive(WorkspacePaymentCorrectionHistoryComponent)).componentInstance as WorkspacePaymentCorrectionHistoryComponent;expect(child.receipt.id).toBe(8);expect(child.rental.id).toBe(42);http.expectNone(r => r.url.includes('/corrections'));child.load();http.expectOne(r => r.url === '/api/reservation/42/payments/8/corrections').flush({ data: [], requestVersion: 4, currentAmount: '300.00', lastCorrectedAmount: '300.00', activeCorrectionId: null, meta: { total: 0, page: 1, limit: 20 } });expect(child.loaded).toBeTrue(); });
+
 });

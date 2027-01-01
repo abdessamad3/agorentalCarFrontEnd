@@ -1,0 +1,56 @@
+import { Component, EventEmitter, Input, Output, OnChanges, OnDestroy } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Subscription, skip } from 'rxjs';
+import { TranslatePipe } from '../pipes/translate.pipe';
+import { PrivateDocumentScope } from '../services/private-document.service';
+import { WorkspaceContextService } from '../services/workspace-context.service';
+import { accountId, accountInstant, accountMoney, accountSignedMoney } from './workspace-account-data';
+import { environment } from '../../environments/environment';
+@Component({
+  selector: 'app-workspace-payment-correction-history', standalone: true, imports: [CommonModule, FormsModule, TranslatePipe],
+  template: `<section *ngIf="eligible" class="history"><h4>{{ 'workspaceReceiptCorrectionHistory' | translate }} #{{ receipt.id }}</h4><p>{{ 'workspaceReceiptCorrectionHistoryHelp' | translate }}</p><button type="button" [disabled]="busy" (click)="load()">{{ 'workspaceLoadCorrectionHistory' | translate }}</button><p *ngIf="busy" role="status">{{ 'loading' | translate }}</p><p *ngIf="error" role="alert">{{ error | translate }}</p><section *ngIf="loaded"><p>{{ 'workspaceOriginalReceipt' | translate }}: {{ receipt.amount }} MAD</p><p>{{ 'workspaceLastCorrectedReceipt' | translate }}: {{ correctedAmount }} MAD · {{ 'workspaceEffectiveAllocation' | translate }}: {{ effectiveAmount }} MAD</p><p>{{ (receipt.paymentStatus === 'annulee' ? 'workspaceVoidedPayment' : 'workspaceReceivedPayment') | translate }}</p><section *ngIf="credit"><p>{{ 'workspaceCustomerCredit' | translate }} #{{ credit.id }}: {{ credit.amount }} MAD · {{ 'workspaceAvailableCredit' | translate }}: {{ credit.availableAmount }} MAD</p><p>{{ 'workspaceUsedCredit' | translate }}: {{ credit.usedAmount }} MAD · {{ 'workspaceRefundedCredit' | translate }}: {{ credit.refundedAmount }} MAD</p></section><p *ngIf="!rows.length">{{ 'noDataAvailable' | translate }}</p><ol><li *ngFor="let row of rows"><strong>{{ row.oldAmount }} → {{ row.newAmount }} MAD</strong><p>{{ row.recordedAt }} · {{ 'workspaceRecordedBy' | translate }} #{{ row.actorUserId }}</p><p>{{ row.reason }}</p><p *ngIf="row.type === 'excess_receipt'">{{ 'workspaceCustomerCredit' | translate }}: {{ row.oldCreditAmount }} → {{ row.newCreditAmount }} MAD · {{ 'workspaceEffectiveAllocation' | translate }}: {{ row.oldRentalAllocatedAmount }} → {{ row.newRentalAllocatedAmount }} MAD</p><p *ngIf="row.cashSettlementCorrectionId">{{ 'workspaceCashCorrectionHistory' | translate }} #{{ row.cashSettlementCorrectionId }}</p></li></ol><nav *ngIf="total > limit"><button type="button" [disabled]="busy || page <= 1" (click)="load(page - 1)">{{ 'previous' | translate }}</button><span>{{ page }} / {{ pages }}</span><button type="button" [disabled]="busy || page >= pages" (click)="load(page + 1)">{{ 'next' | translate }}</button></nav></section><section *ngIf="canSeeExport"><nav><button type="button" [disabled]="busy || !loaded" (click)="exportFile('pdf')">PDF</button><button type="button" [disabled]="busy || !loaded" (click)="exportFile('excel')">Excel</button></nav></section></section>`,
+  styles: [`.history{padding:16px;border:1px solid var(--clr-border);border-radius:12px;margin-block:18px;background:var(--clr-bg-alt)}summary{cursor:pointer;font-weight:600;padding-block:8px}fieldset{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;border:0;padding:0;margin-block:16px}label{display:flex;flex-direction:column;gap:8px}input,select,button{font:inherit;padding:10px;border:1px solid var(--clr-border);border-radius:8px;color:var(--clr-text);background:var(--clr-white)}button{cursor:pointer;min-height:44px}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--clr-primary)}small{display:block;color:var(--clr-text-4);margin-block:8px}.table{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:start;padding:10px;border-block-end:1px solid var(--clr-border);overflow-wrap:anywhere}nav{display:flex;gap:12px;align-items:center;margin-block:12px}[role=alert]{color:var(--clr-danger)}`],
+})
+export class WorkspacePaymentCorrectionHistoryComponent implements OnChanges, OnDestroy {
+  @Input({ required: true }) rental: any;
+  @Input({ required: true }) receipt: any;
+  @Input({ required: true }) scope!: PrivateDocumentScope;
+  @Output() stale = new EventEmitter<void>();
+  rows: any[] = [];credit: any = null;effectiveAmount: string | null = null;correctedAmount: string | null = null;loaded = false;busy = false;error = '';page = 1;total = 0;readonly limit = 20;
+  private request = new Subscription();private readonly changes: Subscription;private urls = new Map<string, ReturnType<typeof setTimeout>>();
+  constructor(private http: HttpClient, private context: WorkspaceContextService) { this.changes = context.state$.pipe(skip(1)).subscribe(() => this.clear()); }
+  get eligible(): boolean { const s = this.context.snapshot;return !!this.scope && s.status === 'ready' && s.company?.id === this.scope.companyId && s.agency?.id === this.scope.agencyId && this.rental?.bureau === this.scope.agencyId && accountId(this.rental.id) && accountId(this.rental.draftVersion) && accountId(this.receipt?.id) && this.receipt.reservationId === this.rental.id && accountId(this.receipt.accountId) && accountMoney(this.receipt.amount) && ['rental.view', 'customer.view', 'vehicle.view', 'pricing.view'].every(p => this.context.allows(p)) && ['report.financial_view', 'payment.record', 'payment.correct'].some(p => this.context.allows(p)); }
+  get canSeeExport(): boolean { return this.eligible && this.context.allows('report.financial_view') && this.context.allows('list.export'); }
+  get pages(): number { return Math.max(1, Math.ceil(this.total / this.limit)); }
+  private get endpoint(): string { return `${environment.apiUrl}/reservation/${this.rental.id}/payments/${this.receipt.id}/corrections`; }
+  private validRow(r: any, excess: boolean, version: number): boolean {
+    if (!accountId(r?.id) || r.receiptId !== this.receipt.id || r.reservationId !== this.rental.id || r.accountId !== this.receipt.accountId || !accountId(r.ledgerEntryId) || !accountId(r.actorUserId) || !accountId(r.sourceVersion) || r.requestVersion !== r.sourceVersion + 1 || r.requestVersion > version || !accountInstant(r.recordedAt) || !accountMoney(r.oldAmount) || !accountMoney(r.newAmount) || !accountSignedMoney(r.adjustmentAmount) || typeof r.reason !== 'string' || !r.reason.trim() || r.reason.length > 1000 || r.correctionOnly !== true || r.newCashReceipt !== '0.00' || r.actualCustomerRefund !== '0.00' || r.currency !== 'MAD') return false;
+    if (excess) return r.type === 'excess_receipt' && ['correct', 'void'].includes(r.operation) && (r.operation !== 'void' || r.newAmount === '0.00') && accountId(r.creditId) && Number.isSafeInteger(r.sourceCreditVersion) && r.sourceCreditVersion >= 0 && r.creditVersion === r.sourceCreditVersion + 1 && ['oldCreditAmount', 'newCreditAmount', 'availableAfterCorrection', 'oldRentalAllocatedAmount', 'newRentalAllocatedAmount', 'rentalPaidAfterCorrection', 'rentalDebtAfterCorrection'].every(k => accountMoney(r[k]));
+    return r.type === undefined && (r.previousCorrectionId === null || accountId(r.previousCorrectionId)) && accountMoney(r.paidAfterCorrection) && (r.cashSettlementCorrectionId === undefined ? r.settlementPortion === undefined : accountId(r.cashSettlementCorrectionId) && accountMoney(r.settlementPortion));
+  }
+  private validCredit(c: any): boolean { return accountId(c?.id) && Number.isSafeInteger(c.creditVersion) && c.creditVersion >= 0 && ['originalAmount', 'amount', 'availableAmount', 'usedAmount', 'usedForCancellationFees', 'usedForRentals', 'refundedAmount'].every(k => accountMoney(c[k])); }
+  private clear(): void { this.request.unsubscribe();this.request = new Subscription();for (const [url, timer] of this.urls) { clearTimeout(timer);URL.revokeObjectURL(url); }this.urls.clear();this.rows = [];this.credit = null;this.effectiveAmount = null;this.correctedAmount = null;this.loaded = false;this.busy = false;this.error = '';this.page = 1;this.total = 0; }
+  ngOnChanges(): void { this.clear(); }
+  ngOnDestroy(): void { this.changes.unsubscribe();this.clear(); }
+  load(page = 1): void {
+    if (!this.eligible || this.busy || !accountId(page)) return;const state = this.context.snapshot;this.busy = true;this.error = '';this.loaded = false;this.rows = [];this.credit = null;this.effectiveAmount = null;this.correctedAmount = null;
+    this.request.add(this.http.get<any>(this.endpoint, { headers: this.context.headers(true), params: new HttpParams().set('page', page).set('limit', this.limit) }).subscribe({
+      next: r => { if (state !== this.context.snapshot || !this.eligible) return;this.busy = false;const excess = r?.correctionType === 'excess_receipt';
+        if (!accountId(r?.requestVersion) || !accountMoney(r.currentAmount) || !accountMoney(r.lastCorrectedAmount) || !Array.isArray(r.data) || r.data.length > this.limit || !r.data.every((t: any) => this.validRow(t, excess, r.requestVersion)) || r.meta?.page !== page || r.meta?.limit !== this.limit || !Number.isSafeInteger(r.meta.total) || r.meta.total < r.data.length || (excess && (!this.validCredit(r.sourceCredit) || r.currentReceivedAmount !== r.lastCorrectedAmount || r.currentRentalAllocatedAmount !== r.currentAmount || !accountMoney(r.currentRentalPaidAmount) || !accountMoney(r.currentRentalDebt)))) { this.error = 'loadError';return; }
+        if (r.requestVersion !== this.rental.draftVersion) { this.stale.emit();return; }
+        this.rows = r.data;this.credit = excess ? r.sourceCredit : null;this.effectiveAmount = r.currentAmount;this.correctedAmount = r.lastCorrectedAmount;this.page = page;this.total = r.meta.total;this.loaded = true;
+      },error: () => { this.busy = false;this.error = 'loadError'; },
+    }));
+  }
+  exportFile(format: 'pdf' | 'excel'): void {
+    if (!this.canSeeExport || !this.loaded || this.busy || !['pdf', 'excel'].includes(format)) return;const state = this.context.snapshot;const receipt = this.receipt.id;this.busy = true;this.error = '';
+    this.request.add(this.http.get(`${this.endpoint}/export/${format}`, { headers: this.context.headers(true), responseType: 'blob', observe: 'response' }).subscribe({
+      next: r => { if (state !== this.context.snapshot || !this.eligible || this.receipt.id !== receipt) return;this.busy = false;const mime = format === 'pdf' ? 'application/pdf' : 'application/vnd.ms-excel';
+        if (!r.body || r.body.size < 1 || r.body.size > 10 * 1024 * 1024 || r.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== mime) { this.error = 'loadError';return; }
+        const url = URL.createObjectURL(r.body);const a = document.createElement('a');a.href = url;a.download = `payment-${receipt}-corrections.${format === 'pdf' ? 'pdf' : 'xml'}`;a.click();const timer = setTimeout(() => { URL.revokeObjectURL(url);this.urls.delete(url); }, 30000);this.urls.set(url, timer);
+      }, error: e => { this.busy = false;this.error = e.status === 413 ? 'workspaceNarrowStatement' : 'loadError'; },
+    }));
+  }
+}
