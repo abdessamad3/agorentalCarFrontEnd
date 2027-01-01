@@ -9,6 +9,11 @@ interface Translations { [key: string]: { [key: string]: string } }
 export class TranslationService {
   private translations: Translations = {
     en: {
+      workspaceAgencyTransferHistory: "Agency transfer history",
+      workspaceTransferHistoryHelp: "Incoming and outgoing transfers for the selected agency. Source fees/debit stay hidden from destination-only viewers. Transfers are not rental income.",
+      workspaceLoadTransfers: "Load / refresh transfers",
+      workspaceSourceDebit: "Source debit",
+
       workspaceActualTransfer: "Record an actual internal transfer",
       workspaceTransferHelp: "Record money already moved between two accounts. This does not initiate a bank transfer or create rental income. Only server-authorized destinations are offered.",
       workspaceTransferSource: "Source account",
@@ -1256,6 +1261,11 @@ export class TranslationService {
     },
 
     fr: {
+      workspaceAgencyTransferHistory: "Historique des transferts de l’agence",
+      workspaceTransferHistoryHelp: "Transferts entrants et sortants de l’agence sélectionnée. Les frais et le débit source restent masqués aux lecteurs de destination. Les transferts ne sont pas du revenu locatif.",
+      workspaceLoadTransfers: "Charger / actualiser les transferts",
+      workspaceSourceDebit: "Débit source",
+
       workspaceActualTransfer: "Enregistrer un transfert interne réel",
       workspaceTransferHelp: "Consignez des fonds déjà déplacés entre deux comptes. Aucun virement bancaire n’est déclenché et aucun revenu locatif n’est créé. Seules les destinations autorisées sont proposées.",
       workspaceTransferSource: "Compte source",
@@ -2470,6 +2480,11 @@ export class TranslationService {
     },
 
     ar: {
+      workspaceAgencyTransferHistory: "سجل تحويلات الوكالة",
+      workspaceTransferHistoryHelp: "التحويلات الداخلة والخارجة ديال الوكالة المختارة. مصاريف وخصم المصدر مخفيين على اللي كيشوف غير جهة الاستقبال. التحويل ماشي مدخول كراء.",
+      workspaceLoadTransfers: "تحميل / تحديث التحويلات",
+      workspaceSourceDebit: "الخصم من المصدر",
+
       workspaceActualTransfer: "تسجيل تحويل داخلي فعلي",
       workspaceTransferHelp: "سجّل الفلوس اللي تحركات فعلاً بين حسابين. هادشي ما كيديرش تحويل من البنك وما كيخلقش مدخول كراء. غير الحسابات المسموح بها كتبان.",
       workspaceTransferSource: "الحساب المصدر",
