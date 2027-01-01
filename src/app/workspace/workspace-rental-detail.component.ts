@@ -1,3 +1,4 @@
+import { WorkspaceRentalCreditUsesComponent } from './workspace-rental-credit-uses.component';
 import { WorkspaceCreditFeeReviewComponent } from './workspace-credit-fee-review.component';
 import { WorkspaceRentalRefundComponent } from './workspace-rental-refund.component';
 import { WorkspaceCancellationSettlementComponent } from './workspace-cancellation-settlement.component';
@@ -20,7 +21,7 @@ const text = (value: unknown) => typeof value === 'string' ? value : '';
 const money = (value: unknown): number | null => (typeof value === 'number' || typeof value === 'string') && value !== '' && Number.isFinite(Number(value)) ? Number(value) : null;
 
 @Component({
-  selector: 'app-workspace-rental-detail', standalone: true, imports: [CommonModule, TranslatePipe, WorkspaceCreditFeeReviewComponent, WorkspaceRentalRefundComponent, WorkspaceCancellationSettlementComponent, WorkspaceRentalCancellationComponent, WorkspacePriceReviewComponent, WorkspaceRentalFollowUpsComponent, WorkspaceRentalRequestFormComponent, WorkspaceAgreementHistoryComponent, WorkspaceRentalPaymentsComponent],
+  selector: 'app-workspace-rental-detail', standalone: true, imports: [CommonModule, TranslatePipe, WorkspaceCreditFeeReviewComponent, WorkspaceRentalRefundComponent, WorkspaceCancellationSettlementComponent, WorkspaceRentalCancellationComponent, WorkspacePriceReviewComponent, WorkspaceRentalFollowUpsComponent, WorkspaceRentalRequestFormComponent, WorkspaceAgreementHistoryComponent, WorkspaceRentalPaymentsComponent, WorkspaceRentalCreditUsesComponent],
   template: `
     <section class="rental-detail" [attr.aria-busy]="loading">
       <h2>{{ 'reservations' | translate }} #{{ rentalId }}</h2><p *ngIf="loading" role="status">{{ 'loading' | translate }}</p><p *ngIf="error" role="alert">{{ error | translate }}</p>
@@ -38,6 +39,7 @@ const money = (value: unknown): number | null => (typeof value === 'number' || t
         <app-workspace-rental-refund *ngIf="!editing" [rental]="rental" [scope]="scope" (changed)="ngOnChanges()"></app-workspace-rental-refund>
         <app-workspace-cancellation-settlement *ngIf="!editing" [rental]="rental" [scope]="scope" (changed)="ngOnChanges()" (reload)="ngOnChanges()"></app-workspace-cancellation-settlement>
         <app-workspace-rental-cancellation *ngIf="!editing" [rental]="rental" [scope]="scope" (changed)="ngOnChanges()" (reload)="ngOnChanges()"></app-workspace-rental-cancellation>
+        <app-workspace-rental-credit-uses *ngIf="!editing" [rental]="rental" [scope]="scope" (changed)="ngOnChanges()"></app-workspace-rental-credit-uses>
         <app-workspace-rental-payments *ngIf="!editing" [rental]="rental" [scope]="scope" (changed)="ngOnChanges()"></app-workspace-rental-payments>
         <dl *ngIf="financial"><div><dt>{{ 'paymentStatus' | translate }}</dt><dd>{{ status(rental.paymentStatus) | translate }}</dd></div><div><dt>{{ 'totalAmount' | translate }}</dt><dd>{{ total === null ? '—' : (total | number:'1.2-2') }}</dd></div><div><dt>{{ 'amountPaid' | translate }}</dt><dd>{{ paid === null ? '—' : (paid | number:'1.2-2') }}</dd></div></dl>
         <section *ngIf="acceptedQuote" class="accepted"><h3>{{ 'workspaceAcceptedQuote' | translate }}</h3><p>{{ acceptedQuote.amount | number:'1.2-2' }} {{ acceptedQuote.currency }}</p><small>{{ acceptedQuote.at }}</small></section>
