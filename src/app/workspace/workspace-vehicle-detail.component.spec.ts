@@ -1,3 +1,4 @@
+import { WorkspaceVehicleBankFinancingComponent } from './workspace-vehicle-bank-financing.component';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
@@ -71,4 +72,12 @@ describe('Scoped vehicle detail and private gallery', () => {
   it('edits basic metadata without pricing permission and reloads the verified detail/gallery after success', () => {
     gallery(start(['vehicle.view', 'vehicle.update']));fixture.detectChanges();(fixture.nativeElement.querySelector('.vehicle-detail > button') as HTMLButtonElement).click();fixture.detectChanges();const form = fixture.debugElement.query(By.directive(WorkspaceVehicleFormComponent)).componentInstance as WorkspaceVehicleFormComponent;expect(form.form.get('prixJour')?.disabled).toBeTrue();form.form.patchValue({ couleur: 'red' });form.submit();const update = http.expectOne('/api/workspaces/vehicles/42');expect(update.request.body).toEqual({ couleur: 'red' });expect(update.request.headers.get('X-Agency-ID')).toBe('11');update.flush({ id: 42 });http.expectOne('/api/voiture/42').flush({ ...vehicleData, couleur: 'red' });gallery(http.expectOne(req => req.url === '/api/workspaces/vehicles/42/images'));fixture.detectChanges();expect(fixture.componentInstance.editing).toBeFalse();expect(fixture.componentInstance.vehicle.couleur).toBe('red');expect(fixture.componentInstance.vehicle.prixJour).toBe('250.00');
   });
+  it('mounts per-vehicle bank financing in actual vehicle detail with independent authority and no automatic financial reads', () => {
+    gallery(start(['vehicle.view', 'report.financial_view']));fixture.detectChanges();
+    const child = fixture.debugElement.query(By.directive(WorkspaceVehicleBankFinancingComponent)).componentInstance as WorkspaceVehicleBankFinancingComponent;
+    expect(child.vehicleId).toBe(42);expect(child.scope).toEqual({ companyId: 7, agencyId: 11 });expect(child.eligible).toBeTrue();http.expectNone(r => r.url.includes('vehicle-financing'));
+    child.load();const req = http.expectOne(r => r.url === '/api/workspaces/vehicle-financing');expect(req.request.params.get('vehicleId')).toBe('42');expect(req.request.headers.get('Authorization')).toBe('Bearer private-test-token');req.flush({ items: [], page: 1, limit: 20, total: 0 });expect(child.loaded).toBeTrue();
+    fixture.componentInstance.editing = true;fixture.detectChanges();expect(child.disabled).toBeTrue();expect(child.loaded).toBeTrue();http.expectNone(r => r.method !== 'GET');
+  });
+
 });
