@@ -1,3 +1,4 @@
+import { WorkspaceSupplierExpensesComponent } from './workspace-supplier-expenses.component';
 import { WorkspaceFinancialListExportComponent } from './workspace-financial-list-export.component';
 import { By } from '@angular/platform-browser';
 import { WorkspaceSupplierProfileComponent } from './workspace-supplier-profile.component';
@@ -47,6 +48,14 @@ describe('Scoped supplier directory and explicit idempotent creation', () => {
     expect(child.canExport).toBeFalse();c.status = 'archived';c.search = ' Garage ';list(c, [supplier({ status: 'archived', archived: true })]);fixture.detectChanges();expect(child.canExport).toBeTrue();
     c.search = 'unapplied';fixture.detectChanges();expect(child.canExport).toBeFalse();c.search = 'Garage';c.supplierLocked = true;fixture.detectChanges();expect(child.canExport).toBeFalse();c.supplierLocked = false;fixture.detectChanges();
     child.exportFile('excel');const req = http.expectOne(r => r.url === '/api/expenses/suppliers/export/excel');expect(req.request.params.get('status')).toBe('archived');expect(req.request.params.get('search')).toBe('Garage');expect(req.request.params.has('limit')).toBeFalse();req.flush(null, { status: 413, statusText: 'Narrow' });expect(c.rows.length).toBe(1);http.expectNone(r => r.method !== 'GET');
+  });
+
+  it('mounts supplier debt review only for a listed selected supplier and preserves drafts through outer financial locks', () => {
+    const c = start();list(c);c.openSupplier(12);fixture.detectChanges();
+    const child = fixture.debugElement.query(By.directive(WorkspaceSupplierExpensesComponent)).componentInstance as WorkspaceSupplierExpensesComponent;
+    expect(child.supplierId).toBe(12);expect(child.scope).toEqual({ companyId: 7, agencyId: 11 });expect(child.loaded).toBeFalse();http.expectNone(r => r.url === '/api/expenses/suppliers/12');
+    fixture.componentRef.setInput('expenseSelectionDisabled', true);fixture.detectChanges();expect(child.selectionDisabled).toBeTrue();expect(c.selected.id).toBe(12);
+    c.closeSupplier();c.openCreation();c.form['name'] = 'Unfinished supplier';fixture.componentRef.setInput('expenseSelectionDisabled', false);fixture.detectChanges();expect(c.creating).toBeTrue();expect(c.form['name']).toBe('Unfinished supplier');
   });
 
 });

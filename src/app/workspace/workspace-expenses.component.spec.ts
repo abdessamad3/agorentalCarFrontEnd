@@ -1,3 +1,4 @@
+import { WorkspaceSupplierExpensesComponent } from './workspace-supplier-expenses.component';
 import { WorkspaceFinancialListExportComponent } from './workspace-financial-list-export.component';
 import { WorkspaceExpenseAttachmentsComponent } from './workspace-expense-attachments.component';
 import { WorkspaceExpenseVatComponent } from './workspace-expense-vat.component';
@@ -61,6 +62,18 @@ describe('Scoped expense directory, all-page native totals and retained detail',
     child.exportFile('pdf');const req = http.expectOne(r => r.url === '/api/expenses/export');
     expect(req.request.params.get('search')).toBe('Garage');expect(req.request.params.get('status')).toBe('paid');expect(req.request.params.has('page')).toBeFalse();
     req.flush(null, { status: 413, statusText: 'Narrow' });expect(c.totals.operatingCost).toBe('900.00');http.expectNone(r => r.method !== 'GET');
+  });
+
+  it('opens a known supplier expense outside the main page through actual scoped children and protects pending financial commands', () => {
+    const c = start(['report.financial_view']);initial();fixture.detectChanges();
+    const suppliers = fixture.debugElement.query(By.directive(WorkspaceSuppliersComponent)).componentInstance as WorkspaceSuppliersComponent;
+    suppliers.applyFilters();http.expectOne(r => r.url === '/api/expenses/suppliers').flush({ data: [{ id: 12, agencyId: 11, name: 'Garage', phone: null, email: null, address: null, contactFirstName: null, contactLastName: null, city: null, taxIdentifier: null, bankDetails: null, notes: null, version: 1, stateVersion: 1, archived: false, status: 'active' }], meta: { total: 1, page: 1, limit: 20 } });
+    suppliers.openSupplier(12);fixture.detectChanges();
+    const child = fixture.debugElement.query(By.directive(WorkspaceSupplierExpensesComponent)).componentInstance as WorkspaceSupplierExpensesComponent;
+    child.applyFilters();const scopedRow = row({ expenseId: 88, recordId: 91 });
+    http.expectOne(r => r.url === '/api/expenses/suppliers/12').flush({ ...response([scopedRow], { filters: { ...response().filters, supplierId: 12 } }), supplier: { id: 12, agencyId: 11, name: 'Garage', version: 1, stateVersion: 1, archived: false, status: 'active' } });
+    c.paymentLocked = true;fixture.detectChanges();expect(child.loaded).toBeTrue();expect(child.selectionDisabled).toBeTrue();child.selectExpense(88);http.expectNone('/api/expenses/88');
+    c.paymentLocked = false;fixture.detectChanges();child.selectExpense(88);const req = http.expectOne('/api/expenses/88');expect(req.request.headers.get('X-Agency-ID')).toBe('11');req.flush(scopedRow);fixture.detectChanges();expect(c.detail.expenseId).toBe(88);expect(c.detail.outstandingAmount).toBe('150.00');expect(c.totals.expenseAmount).toBe('1000.00');http.expectNone(r => r.method !== 'GET');
   });
 
 });
