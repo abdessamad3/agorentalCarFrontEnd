@@ -1,3 +1,5 @@
+import { By } from '@angular/platform-browser';
+import { WorkspaceBankScheduleHistoryComponent } from './workspace-bank-schedule-history.component';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -31,4 +33,14 @@ describe('Scoped per-vehicle bank financing directory and actual current bank ta
   it('keeps per-vehicle pagination and cancels old source requests on vehicle change', () => { const c = start();const req = list(c, [source()], 2, 21);expect(req.request.params.get('page')).toBe('2');expect(c.page).toBe(2);c.open(30);const pending = http.expectOne('/api/workspaces/vehicle-financing/30');fixture.componentRef.setInput('vehicleId', 99);fixture.detectChanges();expect(pending.cancelled).toBeTrue();expect(c.detail).toBeNull();expect(c.rows).toEqual([]); });
   it('preserves an existing read while an independent vehicle action temporarily disables interaction', () => { const c = start();list(c);fixture.componentRef.setInput('disabled', true);fixture.detectChanges();c.load();c.open(30);expect(c.loaded).toBeTrue();http.expectNone(r => r.url.includes('vehicle-financing')); });
   it('cancels pending private summaries and clears obligations on workspace change', () => { const c = start();c.load();const req = http.expectOne(r => r.url === '/api/workspaces/vehicle-financing');context.clear();expect(req.cancelled).toBeTrue();expect(c.rows).toEqual([]);expect(c.detail).toBeNull();expect(c.loaded).toBeFalse(); });
+  it('mounts real historical table review without replacing current table or repayment amounts', () => {
+    const c = start();list(c);c.open(30);http.expectOne('/api/workspaces/vehicle-financing/30').flush(detail());fixture.detectChanges();
+    const child = fixture.debugElement.query(By.directive(WorkspaceBankScheduleHistoryComponent)).componentInstance as WorkspaceBankScheduleHistoryComponent;
+    expect(child.financingId).toBe(30);http.expectNone(r => r.url.includes('/schedule-history'));
+    const old = { ...source().schedule, id: 32, version: 1, inputMode: 'manual', frequency: null, totalScheduledAmount: '900.00' };
+    child.load();http.expectOne(r => r.url === '/api/workspaces/vehicle-financing/30/schedule-history').flush({ financingId: 30, items: [old], page: 1, limit: 20, total: 1 });child.open(1);
+    const historic: any = source();delete historic.repayment;delete historic.newCashMovement;delete historic.paymentRecorded;historic.schedule = { ...old, installments: [{ sequence: 1, dueDate: '2027-01-31', amount: '500.00' }, { sequence: 2, dueDate: '2027-02-28', amount: '400.00' }] };
+    http.expectOne('/api/workspaces/vehicle-financing/30/schedule-history/1').flush(historic);expect(child.detail.schedule.totalScheduledAmount).toBe('900.00');expect(c.detail.schedule.version).toBe(2);expect(c.detail.schedule.totalScheduledAmount).toBe('400.00');expect(c.detail.repayment.outstandingBankObligation).toBe('350.00');http.expectNone(r => r.method !== 'GET');
+  });
+
 });
