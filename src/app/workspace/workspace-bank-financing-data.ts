@@ -26,10 +26,13 @@ export function validBankScheduleValues(s: any, detail: boolean): boolean {
 }
 export function validBankFinancing(r: any, scope: PrivateDocumentScope, vehicleId: number, detail: boolean): boolean {
   if (!validBankFinancingIdentity(r, scope, vehicleId) || r.paymentRecorded !== false || r.newCashMovement !== '0.00') return false;
-  const p = r.repayment;
+  if (!validBankRepayment(r.repayment)) return false;
+  return validBankSchedule(r.schedule, r.id, detail);
+}
+export function validBankRepayment(p: any): boolean {
   if (!p || !count(p.paymentSequence) || !count(p.bankSchedulePaymentCheckpoint) || p.bankSchedulePaymentCheckpoint > p.paymentSequence || !accountMoney(p.totalPaidAmount) || !accountMoney(p.outstandingBankObligation) || typeof p.awaitingBankScheduleUpdate !== 'boolean' || typeof p.financingClosed !== 'boolean') return false;
   if (p.financingClosed && (p.outstandingBankObligation !== '0.00' || p.awaitingBankScheduleUpdate || !accountId(p.bankClosureId) || !text(p.bankClosureReference, 150) || !accountInstant(p.bankConfirmedAt))) return false;
-  return validBankSchedule(r.schedule, r.id, detail);
+  return true;
 }
 export function visibleBankFinancingIdentity(r: any): any {
   const v: any = {};
@@ -46,9 +49,13 @@ export function visibleBankSchedule(s: any, detail: boolean): any {
 }
 export function visibleBankFinancing(r: any, detail: boolean): any {
   const v = visibleBankFinancingIdentity(r);
-  v.repayment = {};
-  for (const k of ['paymentSequence', 'totalPaidAmount', 'bankSchedulePaymentCheckpoint', 'outstandingBankObligation', 'awaitingBankScheduleUpdate', 'financingClosed']) v.repayment[k] = r.repayment[k];
-  if (r.repayment.financingClosed) for (const k of ['bankClosureId', 'bankClosureReference', 'bankConfirmedAt']) v.repayment[k] = r.repayment[k];
+  v.repayment = visibleBankRepayment(r.repayment);
   v.schedule = visibleBankSchedule(r.schedule, detail);
+  return v;
+}
+export function visibleBankRepayment(p: any): any {
+  const v: any = {};
+  for (const k of ['paymentSequence', 'totalPaidAmount', 'bankSchedulePaymentCheckpoint', 'outstandingBankObligation', 'awaitingBankScheduleUpdate', 'financingClosed']) v[k] = p[k];
+  if (p.financingClosed) for (const k of ['bankClosureId', 'bankClosureReference', 'bankConfirmedAt']) v[k] = p[k];
   return v;
 }
