@@ -1,3 +1,5 @@
+import { By } from '@angular/platform-browser';
+import { WorkspaceSuppliersComponent } from './workspace-suppliers.component';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -31,4 +33,6 @@ describe('Scoped expense directory, all-page native totals and retained detail',
   it('rejects a foreign detail without substituting the old list summary as current detail', () => { const c = start();initial();c.openExpense(8);http.expectOne('/api/expenses/8').flush(row({ expenseId: 99 }));expect(c.detail).toBeNull();expect(c.error).toBe('loadError'); });
   it('never turns reconciliation failure into an empty zero expense total', () => { const c = start();initial();c.loadPage();http.expectOne(r => r.url === '/api/expenses').flush({}, { status: 409, statusText: 'Reconciliation required' });expect(c.totals).toBeNull();expect(c.loaded).toBeFalse();expect(c.rows).toEqual([]); });
   it('cancels private detail requests and clears all money/filter state on workspace change', () => { const c = start();initial();c.openExpense(8);const req = http.expectOne('/api/expenses/8');context.clear();expect(req.cancelled).toBeTrue();expect(c.detail).toBeNull();expect(c.totals).toBeNull();expect(c.rows).toEqual([]);expect(c.search).toBe(''); });
+  it('mounts the real supplier directory and creates only a supplier without recording an expense or payment', () => { const c = start(['report.financial_view', 'expense.record']);initial();fixture.detectChanges();const child = fixture.debugElement.query(By.directive(WorkspaceSuppliersComponent)).componentInstance as WorkspaceSuppliersComponent;expect(child.scope).toEqual({ companyId: 7, agencyId: 11 });http.expectNone('/api/expenses/suppliers');child.openCreation();child.form['name'] = 'Supplier';child.record();const supplier = { id: 12, agencyId: 11, name: 'Supplier', phone: null, email: null, address: null, contactFirstName: null, contactLastName: null, city: null, taxIdentifier: null, bankDetails: null, notes: null, version: 1, stateVersion: 1, archived: false, status: 'active' };http.expectOne(r => r.method === 'POST' && r.url === '/api/expenses/suppliers').flush(supplier);http.expectOne(r => r.method === 'GET' && r.url === '/api/expenses/suppliers').flush({ data: [supplier], meta: { total: 1, page: 1, limit: 20 } });expect(child.savedSupplier.id).toBe(12);expect(c.rows[0].expenseId).toBe(8);http.expectNone(r => r.method !== 'GET'); });
+
 });
