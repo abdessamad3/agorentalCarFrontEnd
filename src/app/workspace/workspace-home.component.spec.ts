@@ -1,3 +1,4 @@
+import { WorkspaceBankDocumentCenterComponent } from './workspace-bank-document-center.component';
 import { WorkspaceBankFinanceComponent } from './workspace-bank-finance.component';
 import { WorkspaceBankPayoutComponent } from './workspace-bank-payout.component';
 import { WorkspaceVehicleBankFinancingComponent } from './workspace-vehicle-bank-financing.component';
@@ -134,5 +135,7 @@ describe('Live company and agency chooser', () => {
   it('cancels private payout-source metadata and removes the destination when changing companies', () => {
     start();fixture.componentInstance.company('7');agency(7, ['vehicle.view', 'financing.payment_record']);http.expectOne(r => r.url === '/api/voiture').flush({ data: [], meta });fixture.componentInstance.openFinancing();fixture.detectChanges();const payout = fixture.debugElement.query(By.directive(WorkspaceBankPayoutComponent)).componentInstance as WorkspaceBankPayoutComponent;payout.loadSources();const req = http.expectOne(r => r.url === '/api/workspaces/vehicle-financing/payment-sources');fixture.componentInstance.company('8');fixture.detectChanges();expect(req.cancelled).toBeTrue();expect(fixture.componentInstance.financialOpen).toBeFalse();expect(fixture.componentInstance.bankFinancialLocked).toBeFalse();expect(fixture.nativeElement.querySelector('app-workspace-bank-finance')).toBeNull();agency(8);http.expectOne(r => r.url === '/api/voiture').flush({ data: [], meta });
   });
+
+  it('opens document-only bank work from the real global entry without a financial source, report or account read',()=>{start([companies[0]]);agency(7,['vehicle.view','financing.document_upload']);http.expectOne(r=>r.url==='/api/voiture').flush({data:[],meta});const c=fixture.componentInstance;expect(c.canReadFinancing).toBeTrue();c.openFinancing();fixture.detectChanges();const docs=fixture.debugElement.query(By.directive(WorkspaceBankDocumentCenterComponent)).componentInstance as WorkspaceBankDocumentCenterComponent;expect(docs.vehicleId).toBeNull();expect(docs.eligible).toBeTrue();docs.loadSources();http.expectOne(r=>r.url==='/api/workspaces/vehicle-financing/document-sources').flush({companyId:7,agencyId:11,items:[],page:1,limit:20,total:0,readOnly:true,paymentRecorded:false,newCashMovement:'0.00'});http.expectNone(r=>r.url==='/api/workspaces/vehicle-financing'||r.url==='/api/financial-accounts'||r.url.includes('/payment-sources'));});
 
 });

@@ -71,8 +71,8 @@ export class WorkspaceHomeComponent implements OnInit, OnDestroy {
     this.closeAccounts();this.view = view;this.fleetState = 'all';this.search = '';this.from = '';this.to = '';this.availability = 'all';this.load();
   }
   get canReadAccounts(): boolean { const s = this.context.snapshot;return s.status === 'ready' && !!s.company && !!s.agency && this.context.allows('report.financial_view'); }
-  get canReadFinancing(): boolean { const state = this.context.snapshot;return state.status === 'ready' && !!state.company && !!state.agency && this.context.allows('vehicle.view') && ['report.financial_view', 'financing.schedule_manage', 'financing.payment_record'].some(p => this.context.allows(p)); }
-  get financialAgencyRequired(): boolean { const s = this.context.snapshot;return s.status === 'ready' && !s.agency && s.agencies.some(a => this.context.allowsInAgency('report.financial_view', a.id) || this.context.allowsInAgency('vehicle.view', a.id) && ['financing.schedule_manage', 'financing.payment_record'].some(p => this.context.allowsInAgency(p, a.id))); }
+  get canReadFinancing(): boolean { const state = this.context.snapshot;return state.status === 'ready' && !!state.company && !!state.agency && this.context.allows('vehicle.view') && ['report.financial_view', 'financing.schedule_manage', 'financing.payment_record', 'financing.document_view', 'financing.document_upload'].some(p => this.context.allows(p)); }
+  get financialAgencyRequired(): boolean { const s = this.context.snapshot;return s.status === 'ready' && !s.agency && s.agencies.some(a => this.context.allowsInAgency('report.financial_view', a.id) || this.context.allowsInAgency('vehicle.view', a.id) && ['financing.schedule_manage', 'financing.payment_record', 'financing.document_view', 'financing.document_upload'].some(p => this.context.allowsInAgency(p, a.id))); }
   openAccounts(): void {
     const { company, agency } = this.context.snapshot;if (this.bankFinancialLocked || !this.canReadAccounts || !company || !agency) return;
     this.request?.unsubscribe();this.result = null;this.loading = false;this.error = '';this.closeDetail();this.notice = '';
