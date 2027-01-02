@@ -5,8 +5,8 @@ const count = (v: unknown): v is number => Number.isSafeInteger(v) && (v as numb
 const text = (v: unknown, max: number): v is string => typeof v === 'string' && !!v.trim() && v.length <= max;
 const cents = (v: string) => BigInt(v.replace('.', ''));
 /** Checks native proof integrity only; financial totals displayed below remain native values. */
-export function validBankFinancingIdentity(r: any, scope: PrivateDocumentScope, vehicleId: number): boolean {
-  if (!accountId(r?.id) || r.vehicleId !== vehicleId || r.companyId !== scope.companyId || r.agencyId !== scope.agencyId || r.financingType !== 'bank' || !text(r.bankName, 150) || r.contractReference !== null && !text(r.contractReference, 100) || !accountId(r.actorUserId) || !text(r.reason, 1000) || !accountInstant(r.recordedAt)) return false;
+export function validBankFinancingIdentity(r: any, scope: PrivateDocumentScope, vehicleId: number | null): boolean {
+  if (!accountId(r?.id) || !accountId(r.vehicleId) || vehicleId !== null && r.vehicleId !== vehicleId || r.companyId !== scope.companyId || r.agencyId !== scope.agencyId || r.financingType !== 'bank' || !text(r.bankName, 150) || r.contractReference !== null && !text(r.contractReference, 100) || !accountId(r.actorUserId) || !text(r.reason, 1000) || !accountInstant(r.recordedAt)) return false;
   const b = r.financingBasis;
   if (b !== null && (!b || !['purchaseAmount', 'downPaymentAmount', 'financedAmount'].every(k => accountMoney(b[k])) || cents(b.purchaseAmount) <= cents(b.downPaymentAmount) || cents(b.purchaseAmount) - cents(b.downPaymentAmount) !== cents(b.financedAmount))) return false;
   return true;
@@ -24,7 +24,7 @@ export function validBankScheduleValues(s: any, detail: boolean): boolean {
   if (!Array.isArray(s.installments) || s.installments.length !== s.installmentCount || !s.installments.every((x: any, i: number) => !!x && x.sequence === i + 1 && expenseDay(x.dueDate) && accountMoney(x.amount))) return false;
   return s.installments.reduce((sum: bigint, x: any) => sum + cents(x.amount), 0n) === cents(s.totalScheduledAmount);
 }
-export function validBankFinancing(r: any, scope: PrivateDocumentScope, vehicleId: number, detail: boolean): boolean {
+export function validBankFinancing(r: any, scope: PrivateDocumentScope, vehicleId: number | null, detail: boolean): boolean {
   if (!validBankFinancingIdentity(r, scope, vehicleId) || r.paymentRecorded !== false || r.newCashMovement !== '0.00') return false;
   if (!validBankRepayment(r.repayment)) return false;
   return validBankSchedule(r.schedule, r.id, detail);

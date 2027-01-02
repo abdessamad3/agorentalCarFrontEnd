@@ -83,4 +83,9 @@ describe('Scoped per-vehicle bank financing directory and actual current bank ta
     http.expectOne('/api/workspaces/vehicle-financing/30').flush(latest);fixture.detectChanges();expect(c.detail.schedule.version).toBe(3);expect(c.detail.repayment.outstandingBankObligation).toBe('500.00');expect(c.rows[0].repayment.outstandingBankObligation).toBe('500.00');http.expectNone(r => r.method !== 'GET');
   });
 
+  it('supports the selected-agency global directory without reading a live transferred vehicle or offering creation without a selected car', () => {
+    const c = start();fixture.componentRef.setInput('vehicleId', null);fixture.detectChanges();expect(c.eligible).toBeTrue();
+    const req = list(c, [source(), source({ id: 40, vehicleId: 99, schedule: { ...source().schedule, id: 41, financingId: 40, vehicleRegistration: 'RETAINED-REG' } })]);expect(req.request.params.has('vehicleId')).toBeFalse();expect(c.rows.map(x => x.vehicleId)).toEqual([42, 99]);fixture.detectChanges();expect(fixture.debugElement.query(By.directive(WorkspaceBankFinancingFormComponent))).toBeNull();http.expectNone(r => r.url.startsWith('/api/voiture/'));
+  });
+
 });

@@ -1,4 +1,4 @@
-import { WorkspaceVehicleBankFinancingComponent } from './workspace-vehicle-bank-financing.component';
+import { WorkspaceBankFinanceComponent } from './workspace-bank-finance.component';
 import { Component, ElementRef, Input, OnChanges, OnDestroy, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -15,7 +15,7 @@ const extensions: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': '
 const extensionFor = (mime: unknown) => typeof mime === 'string' && Object.hasOwn(extensions, mime) ? extensions[mime] : null;
 
 @Component({
-  selector: 'app-workspace-vehicle-detail', standalone: true, imports: [CommonModule, FormsModule, TranslatePipe, WorkspaceVehicleFormComponent, WorkspaceVehicleBankFinancingComponent],
+  selector: 'app-workspace-vehicle-detail', standalone: true, imports: [CommonModule, FormsModule, TranslatePipe, WorkspaceVehicleFormComponent, WorkspaceBankFinanceComponent],
   template: `
     <section class="vehicle-detail" [attr.aria-busy]="loading">
       <h2>{{ vehicle ? vehicle.marque + ' ' + vehicle.modele : ('myCars' | translate) }}</h2>
@@ -23,7 +23,7 @@ const extensionFor = (mime: unknown) => typeof mime === 'string' && Object.hasOw
       <button type="button" *ngIf="canEdit && !editing" [disabled]="uploading" (click)="editing = true">{{ 'edit' | translate }}</button>
       <app-workspace-vehicle-form *ngIf="editing && canEdit" [scope]="scope" [vehicle]="vehicle" (saved)="edited()" (cancelled)="editing = false"></app-workspace-vehicle-form>
       <dl *ngIf="vehicle"><div><dt>{{ 'registration' | translate }}</dt><dd>{{ vehicle.immatriculation }}</dd></div><div><dt>{{ 'mileage' | translate }}</dt><dd>{{ vehicle.kilometrageActuel }}</dd></div><div><dt>{{ 'fuel' | translate }}</dt><dd>{{ vehicle.typeCarburant }}</dd></div><div><dt>{{ 'color' | translate }}</dt><dd>{{ vehicle.couleur || '—' }}</dd></div></dl>
-      <app-workspace-vehicle-bank-financing *ngIf="vehicle" [vehicleId]="vehicleId" [scope]="scope" [disabled]="loading || editing || uploading" (lockedChange)="bankLocked = $event"></app-workspace-vehicle-bank-financing>
+      <app-workspace-bank-finance *ngIf="vehicle" [vehicleId]="vehicleId" [scope]="scope" [disabled]="loading || editing || uploading" (lockedChange)="bankLocked = $event"></app-workspace-bank-finance>
       <h3>{{ 'photos' | translate }}</h3>
       <p *ngIf="photoError" role="alert">{{ photoError | translate }}</p>
       <p *ngIf="!photosLoading && !photos.length && !photoError">{{ 'noData' | translate }}</p>

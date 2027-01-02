@@ -1,3 +1,4 @@
+import { WorkspaceBankPayoutComponent } from './workspace-bank-payout.component';
 import { WorkspaceVehicleBankFinancingComponent } from './workspace-vehicle-bank-financing.component';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
@@ -86,6 +87,12 @@ describe('Scoped vehicle detail and private gallery', () => {
     expect(c.canEdit).toBeTrue();expect(c.canUpload).toBeTrue();child.lockedChange.emit(true);fixture.detectChanges();expect(c.bankLocked).toBeTrue();expect(c.canEdit).toBeFalse();expect(c.canUpload).toBeFalse();expect(child.disabled).toBeFalse();
     c.edited();c.chooseFile({ target: { files: [new File(['IMG'], 'car.jpg', { type: 'image/jpeg' })] } } as unknown as Event);c.upload();expect(c.file).toBeNull();http.expectNone(r => r.url === '/api/voiture/42' || r.method !== 'GET');
     child.lockedChange.emit(false);fixture.detectChanges();expect(c.canEdit).toBeTrue();expect(c.canUpload).toBeTrue();
+  });
+
+  it('mounts the narrow actual bank payout workflow inside real vehicle detail and preserves its own retry while protecting vehicle writes', () => {
+    gallery(start(['vehicle.view', 'vehicle.update', 'vehicle.image_upload', 'financing.payment_record']));fixture.detectChanges();const c = fixture.componentInstance;
+    const payout = fixture.debugElement.query(By.directive(WorkspaceBankPayoutComponent)).componentInstance as WorkspaceBankPayoutComponent;const read = fixture.debugElement.query(By.directive(WorkspaceVehicleBankFinancingComponent)).componentInstance as WorkspaceVehicleBankFinancingComponent;
+    expect(payout.vehicleId).toBe(42);expect(payout.eligible).toBeTrue();expect(read.eligible).toBeFalse();payout.lockedChange.emit(true);fixture.detectChanges();expect(c.bankLocked).toBeTrue();expect(c.canEdit).toBeFalse();expect(c.canUpload).toBeFalse();expect(payout.disabled).toBeFalse();expect(read.disabled).toBeTrue();payout.lockedChange.emit(false);fixture.detectChanges();expect(c.canEdit).toBeTrue();http.expectNone(r => r.url.includes('vehicle-financing') || r.method !== 'GET');
   });
 
 });

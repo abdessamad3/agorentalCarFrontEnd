@@ -1,3 +1,4 @@
+import { WorkspaceBankFinanceComponent } from './workspace-bank-finance.component';
 import { WorkspaceExpensesComponent } from './workspace-expenses.component';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -20,7 +21,7 @@ import { WorkspacePage, WorkspaceRecordsService, WorkspaceView, WorkspaceRow, wo
 
 @Component({
   selector: 'app-workspace-home', standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe, WorkspaceVehicleDetailComponent, WorkspaceCustomerDetailComponent, WorkspaceRentalDetailComponent, WorkspaceCustomerFormComponent, WorkspaceVehicleFormComponent, WorkspaceRentalRequestFormComponent, WorkspaceFinancialAccountsComponent, WorkspaceExpensesComponent],
+  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe, WorkspaceVehicleDetailComponent, WorkspaceCustomerDetailComponent, WorkspaceRentalDetailComponent, WorkspaceCustomerFormComponent, WorkspaceVehicleFormComponent, WorkspaceRentalRequestFormComponent, WorkspaceFinancialAccountsComponent, WorkspaceExpensesComponent, WorkspaceBankFinanceComponent],
   templateUrl: './workspace-home.component.html', styleUrl: './workspace-home.component.css',
 })
 export class WorkspaceHomeComponent implements OnInit, OnDestroy {
@@ -31,7 +32,8 @@ export class WorkspaceHomeComponent implements OnInit, OnDestroy {
   result: WorkspacePage | null = null;
   loading = false;
   error = '';
-  financialDestination: 'accounts' | 'expenses' = 'accounts';
+  bankFinancialLocked = false;
+  financialDestination: 'accounts' | 'expenses' | 'financing' = 'accounts';
   financialOpen = false;financialScope: PrivateDocumentScope | null = null;
   creatingRental = false;
   rentalCreateScope: PrivateDocumentScope | null = null;
@@ -54,7 +56,7 @@ export class WorkspaceHomeComponent implements OnInit, OnDestroy {
     if (this.entry.snapshot.status === 'tenant') this.context.discover();
     this.subscriptions.add(this.context.state$.subscribe(state => {
       this.request?.unsubscribe();this.result = null;this.selectedVehicle = null;this.selectedCustomer = null;this.selectedRental = null;this.detailScope = null;this.error = '';this.loading = false;
-      this.creatingCustomer = false;this.createScope = null;this.creatingVehicle = false;this.vehicleCreateScope = null;this.creatingRental = false;this.rentalCreateScope = null;this.fleetState = 'all';this.notice = '';this.financialOpen = false;this.financialScope = null;this.financialDestination = 'accounts';
+      this.creatingCustomer = false;this.createScope = null;this.creatingVehicle = false;this.vehicleCreateScope = null;this.creatingRental = false;this.rentalCreateScope = null;this.fleetState = 'all';this.notice = '';this.financialOpen = false;this.financialScope = null;this.financialDestination = 'accounts';this.bankFinancialLocked = false;
       this.search = '';this.from = '';this.to = '';this.availability = 'all';
       if (state.status !== 'ready') { this.view = null;return; }
       this.view = this.views.find(view => this.context.canRead(view.permission))?.id ?? null;
@@ -65,21 +67,29 @@ export class WorkspaceHomeComponent implements OnInit, OnDestroy {
   company(id: string): void { if (id) this.context.selectCompany(Number(id)); }
   agency(id: string): void { this.context.selectAgency(id ? Number(id) : null); }
   choose(view: WorkspaceView): void {
-    if (!this.context.canRead(workspaceViews[view].permission)) return;
+    if (this.bankFinancialLocked || !this.context.canRead(workspaceViews[view].permission)) return;
     this.closeAccounts();this.view = view;this.fleetState = 'all';this.search = '';this.from = '';this.to = '';this.availability = 'all';this.load();
   }
   get canReadAccounts(): boolean { const s = this.context.snapshot;return s.status === 'ready' && !!s.company && !!s.agency && this.context.allows('report.financial_view'); }
-  get financialAgencyRequired(): boolean { const s = this.context.snapshot;return s.status === 'ready' && !s.agency && s.agencies.some(a => this.context.allowsInAgency('report.financial_view', a.id)); }
+  get canReadFinancing(): boolean { const state = this.context.snapshot;return state.status === 'ready' && !!state.company && !!state.agency && this.context.allows('vehicle.view') && ['report.financial_view', 'financing.schedule_manage', 'financing.payment_record'].some(p => this.context.allows(p)); }
+  get financialAgencyRequired(): boolean { const s = this.context.snapshot;return s.status === 'ready' && !s.agency && s.agencies.some(a => this.context.allowsInAgency('report.financial_view', a.id) || this.context.allowsInAgency('vehicle.view', a.id) && ['financing.schedule_manage', 'financing.payment_record'].some(p => this.context.allowsInAgency(p, a.id))); }
   openAccounts(): void {
-    const { company, agency } = this.context.snapshot;if (!this.canReadAccounts || !company || !agency) return;
+    const { company, agency } = this.context.snapshot;if (this.bankFinancialLocked || !this.canReadAccounts || !company || !agency) return;
     this.request?.unsubscribe();this.result = null;this.loading = false;this.error = '';this.closeDetail();this.notice = '';
     this.creatingCustomer = false;this.createScope = null;this.creatingVehicle = false;this.vehicleCreateScope = null;this.creatingRental = false;this.rentalCreateScope = null;
     this.financialScope = { companyId: company.id, agencyId: agency.id };this.financialOpen = true;this.financialDestination = 'accounts';
   }
-  openExpenses(): void { if (!this.canReadAccounts) return;this.openAccounts();this.financialDestination = 'expenses'; }
+  openExpenses(): void { if (this.bankFinancialLocked || !this.canReadAccounts) return;this.openAccounts();this.financialDestination = 'expenses'; }
+  openFinancing(): void {
+    const { company, agency } = this.context.snapshot;if (this.bankFinancialLocked || !this.canReadFinancing || !company || !agency) return;
+    this.request?.unsubscribe();this.result = null;this.loading = false;this.error = '';this.closeDetail();this.notice = '';
+    this.creatingCustomer = false;this.createScope = null;this.creatingVehicle = false;this.vehicleCreateScope = null;this.creatingRental = false;this.rentalCreateScope = null;
+    this.financialScope = { companyId: company.id, agencyId: agency.id };this.financialOpen = true;this.financialDestination = 'financing';
+  }
   private closeAccounts(): void { this.financialOpen = false;this.financialScope = null;this.financialDestination = 'accounts'; }
   get canCreateRental(): boolean { return !!this.context.snapshot.agency && ['rental.create', 'customer.view', 'vehicle.view'].every(permission => this.context.allows(permission)); }
   openCreateRental(): void {
+    if (this.bankFinancialLocked) return;
     const { company, agency } = this.context.snapshot;
     if (!this.canCreateRental || !company || !agency) return;
     this.closeAccounts();this.closeDetail();this.creatingCustomer = false;this.createScope = null;this.creatingVehicle = false;this.vehicleCreateScope = null;this.notice = '';this.creatingRental = true;this.rentalCreateScope = { companyId: company.id, agencyId: agency.id };
@@ -96,6 +106,7 @@ export class WorkspaceHomeComponent implements OnInit, OnDestroy {
   }
   get canCreateVehicle(): boolean { return !!this.context.snapshot.agency && this.context.allows('vehicle.create') && this.context.allows('pricing.manage'); }
   openCreateVehicle(): void {
+    if (this.bankFinancialLocked) return;
     const { company, agency } = this.context.snapshot;
     if (!this.canCreateVehicle || !company || !agency) return;
     this.closeAccounts();this.closeDetail();this.creatingCustomer = false;this.createScope = null;this.creatingRental = false;this.rentalCreateScope = null;this.notice = '';this.creatingVehicle = true;this.vehicleCreateScope = { companyId: company.id, agencyId: agency.id };
@@ -117,6 +128,7 @@ export class WorkspaceHomeComponent implements OnInit, OnDestroy {
   }
   get canCreateCustomer(): boolean { return this.context.allows('customer.create') && !!this.context.snapshot.agency; }
   openCreateCustomer(): void {
+    if (this.bankFinancialLocked) return;
     const { company, agency } = this.context.snapshot;
     if (!this.canCreateCustomer || !company || !agency) return;
     this.closeAccounts();this.closeDetail();this.creatingVehicle = false;this.vehicleCreateScope = null;this.creatingRental = false;this.rentalCreateScope = null;this.notice = '';this.creatingCustomer = true;this.createScope = { companyId: company.id, agencyId: agency.id };
