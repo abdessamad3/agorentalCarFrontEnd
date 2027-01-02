@@ -80,4 +80,12 @@ describe('Scoped vehicle detail and private gallery', () => {
     fixture.componentInstance.editing = true;fixture.detectChanges();expect(child.disabled).toBeTrue();expect(child.loaded).toBeTrue();http.expectNone(r => r.method !== 'GET');
   });
 
+  it('protects actual vehicle editing and uploads while its bank definition is pending and unlocks afterward', () => {
+    gallery(start(['vehicle.view', 'vehicle.update', 'vehicle.image_upload', 'financing.schedule_manage']));fixture.detectChanges();
+    const c = fixture.componentInstance;const child = fixture.debugElement.query(By.directive(WorkspaceVehicleBankFinancingComponent)).componentInstance as WorkspaceVehicleBankFinancingComponent;
+    expect(c.canEdit).toBeTrue();expect(c.canUpload).toBeTrue();child.lockedChange.emit(true);fixture.detectChanges();expect(c.bankLocked).toBeTrue();expect(c.canEdit).toBeFalse();expect(c.canUpload).toBeFalse();expect(child.disabled).toBeFalse();
+    c.edited();c.chooseFile({ target: { files: [new File(['IMG'], 'car.jpg', { type: 'image/jpeg' })] } } as unknown as Event);c.upload();expect(c.file).toBeNull();http.expectNone(r => r.url === '/api/voiture/42' || r.method !== 'GET');
+    child.lockedChange.emit(false);fixture.detectChanges();expect(c.canEdit).toBeTrue();expect(c.canUpload).toBeTrue();
+  });
+
 });

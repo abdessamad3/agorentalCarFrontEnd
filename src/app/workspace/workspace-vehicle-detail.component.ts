@@ -23,7 +23,7 @@ const extensionFor = (mime: unknown) => typeof mime === 'string' && Object.hasOw
       <button type="button" *ngIf="canEdit && !editing" [disabled]="uploading" (click)="editing = true">{{ 'edit' | translate }}</button>
       <app-workspace-vehicle-form *ngIf="editing && canEdit" [scope]="scope" [vehicle]="vehicle" (saved)="edited()" (cancelled)="editing = false"></app-workspace-vehicle-form>
       <dl *ngIf="vehicle"><div><dt>{{ 'registration' | translate }}</dt><dd>{{ vehicle.immatriculation }}</dd></div><div><dt>{{ 'mileage' | translate }}</dt><dd>{{ vehicle.kilometrageActuel }}</dd></div><div><dt>{{ 'fuel' | translate }}</dt><dd>{{ vehicle.typeCarburant }}</dd></div><div><dt>{{ 'color' | translate }}</dt><dd>{{ vehicle.couleur || '—' }}</dd></div></dl>
-      <app-workspace-vehicle-bank-financing *ngIf="vehicle" [vehicleId]="vehicleId" [scope]="scope" [disabled]="loading || editing || uploading"></app-workspace-vehicle-bank-financing>
+      <app-workspace-vehicle-bank-financing *ngIf="vehicle" [vehicleId]="vehicleId" [scope]="scope" [disabled]="loading || editing || uploading" (lockedChange)="bankLocked = $event"></app-workspace-vehicle-bank-financing>
       <h3>{{ 'photos' | translate }}</h3>
       <p *ngIf="photoError" role="alert">{{ photoError | translate }}</p>
       <p *ngIf="!photosLoading && !photos.length && !photoError">{{ 'noData' | translate }}</p>
@@ -42,6 +42,7 @@ export class WorkspaceVehicleDetailComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) vehicleId!: number;
   @Input({ required: true }) scope!: PrivateDocumentScope;
   @ViewChild('fileInput') fileInput?: ElementRef<HTMLInputElement>;
+  bankLocked = false;
   vehicle: any = null;editing = false;
   photos: VehiclePhoto[] = [];
   previews: Record<number, string> = {};
@@ -61,12 +62,12 @@ export class WorkspaceVehicleDetailComponent implements OnChanges, OnDestroy {
   }
   get canEdit(): boolean {
     const state = this.context.snapshot;
-    return !!this.vehicle && !!this.scope && state.company?.id === this.scope.companyId && state.agency?.id === this.scope.agencyId && this.context.allows('vehicle.update') && !['vendu', 'archive', 'decommissioned'].includes(this.vehicle.voitureStatus);
+    return !this.bankLocked && !!this.vehicle && !!this.scope && state.company?.id === this.scope.companyId && state.agency?.id === this.scope.agencyId && this.context.allows('vehicle.update') && !['vendu', 'archive', 'decommissioned'].includes(this.vehicle.voitureStatus);
   }
-  edited(): void { this.editing = false;this.ngOnChanges(); }
+  edited(): void { if (this.bankLocked) return;this.editing = false;this.ngOnChanges(); }
   get canUpload(): boolean {
     const state = this.context.snapshot;
-    return !!this.scope && state.company?.id === this.scope.companyId && state.agency?.id === this.scope.agencyId &&
+    return !this.bankLocked && !!this.scope && state.company?.id === this.scope.companyId && state.agency?.id === this.scope.agencyId &&
       this.context.allows('vehicle.view') && this.context.allows('vehicle.image_upload');
   }
   private headers(): HttpHeaders {
@@ -82,7 +83,7 @@ export class WorkspaceVehicleDetailComponent implements OnChanges, OnDestroy {
   }
   private clear(): void {
     this.requests.unsubscribe();this.requests = new Subscription();this.clearPhotos();
-    this.vehicle = null;this.editing = false;this.file = null;this.reason = '';this.command = null;this.total = 0;this.page = 1;
+    this.bankLocked = false;this.vehicle = null;this.editing = false;this.file = null;this.reason = '';this.command = null;this.total = 0;this.page = 1;
     this.loading = false;this.photosLoading = false;this.uploading = false;this.error = '';this.photoError = '';this.uploadError = '';
   }
   ngOnDestroy(): void { this.contextChanges.unsubscribe();this.clear(); }
@@ -140,7 +141,7 @@ export class WorkspaceVehicleDetailComponent implements OnChanges, OnDestroy {
       }, error: () => { this.photoError = 'loadError'; },
     }));
   }
-  chooseFile(event: Event): void { this.file = (event.target as HTMLInputElement).files?.[0] ?? null;this.command = null;this.uploadError = ''; }
+  chooseFile(event: Event): void { if (this.bankLocked || this.uploading) return;this.file = (event.target as HTMLInputElement).files?.[0] ?? null;this.command = null;this.uploadError = ''; }
   upload(): void {
     if (!this.file || this.uploading || !this.canUpload) return;
     let headers: HttpHeaders;

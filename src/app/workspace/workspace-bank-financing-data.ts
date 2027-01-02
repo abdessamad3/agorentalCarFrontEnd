@@ -12,12 +12,16 @@ export function validBankFinancingIdentity(r: any, scope: PrivateDocumentScope, 
   return true;
 }
 export function validBankSchedule(s: any, financingId: number, detail: boolean): boolean {
-  if (!s || !accountId(s.id) || s.financingId !== financingId || !accountId(s.version) || !accountId(s.actorUserId) || !text(s.reason, 1000) || !accountInstant(s.recordedAt) || s.scheduleRecorded !== true || s.paymentRecorded !== false || s.newCashMovement !== '0.00' || !text(s.vehicleRegistration, 255) || s.currency !== 'MAD' || !accountMoney(s.totalScheduledAmount) || !count(s.installmentCount) || s.installmentCount > 600 || !['regular', 'manual', 'bank_confirmed_zero'].includes(s.inputMode)) return false;
+  if (!s || !accountId(s.id) || s.financingId !== financingId || !accountId(s.version) || !accountId(s.actorUserId) || !text(s.reason, 1000) || !accountInstant(s.recordedAt) || s.scheduleRecorded !== true || s.paymentRecorded !== false || s.newCashMovement !== '0.00') return false;
+  return validBankScheduleValues(s, detail);
+}
+export function validBankScheduleValues(s: any, detail: boolean): boolean {
+  if (!s || !text(s.vehicleRegistration, 255) || s.currency !== 'MAD' || !accountMoney(s.totalScheduledAmount) || !count(s.installmentCount) || s.installmentCount > 600 || !['regular', 'manual', 'bank_confirmed_zero'].includes(s.inputMode)) return false;
   if (s.inputMode === 'regular') {
     if (!s.frequency || !['months', 'weeks', 'days'].includes(s.frequency.unit) || !accountId(s.frequency.interval) || s.frequency.interval > 120 || s.installmentCount < 1) return false;
   } else if (s.frequency !== null || s.inputMode === 'manual' && s.installmentCount < 1 || s.inputMode === 'bank_confirmed_zero' && (s.installmentCount !== 0 || s.totalScheduledAmount !== '0.00')) return false;
   if (!detail) return s.installments === undefined;
-  if (!Array.isArray(s.installments) || s.installments.length !== s.installmentCount || !s.installments.every((x: any, i: number) => x.sequence === i + 1 && expenseDay(x.dueDate) && accountMoney(x.amount))) return false;
+  if (!Array.isArray(s.installments) || s.installments.length !== s.installmentCount || !s.installments.every((x: any, i: number) => !!x && x.sequence === i + 1 && expenseDay(x.dueDate) && accountMoney(x.amount))) return false;
   return s.installments.reduce((sum: bigint, x: any) => sum + cents(x.amount), 0n) === cents(s.totalScheduledAmount);
 }
 export function validBankFinancing(r: any, scope: PrivateDocumentScope, vehicleId: number, detail: boolean): boolean {
