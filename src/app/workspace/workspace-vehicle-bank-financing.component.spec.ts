@@ -1,3 +1,4 @@
+import { WorkspaceBankInstallmentStatusComponent } from './workspace-bank-installment-status.component';
 import { WorkspaceBankPaymentHistoryComponent } from './workspace-bank-payment-history.component';
 import { WorkspaceBankFinancingFormComponent } from './workspace-bank-financing-form.component';
 import { By } from '@angular/platform-browser';
@@ -69,6 +70,17 @@ describe('Scoped per-vehicle bank financing directory and actual current bank ta
     child.open(40);http.expectOne('/api/workspaces/vehicle-financing/30/payments/40').flush({ payment: pay, currentRepayment: current, readOnly: true, paymentRecorded: false, newCashMovement: '0.00' });expect(child.detail.remainingBankObligationAtPayment).toBe('4000.00');expect(child.currentRepayment.outstandingBankObligation).toBe('3200.00');expect(c.detail.repayment.outstandingBankObligation).toBe('350.00');
     child.refreshFinancing();const latest = detail();latest.schedule = { ...latest.schedule, version: 4, inputMode: 'manual', frequency: null, totalScheduledAmount: '3200.00', installments: [{ sequence: 1, dueDate: '2027-01-31', amount: '2000.00' }, { sequence: 2, dueDate: '2027-02-28', amount: '1200.00' }] };latest.repayment = current;
     http.expectOne('/api/workspaces/vehicle-financing/30').flush(latest);fixture.detectChanges();expect(c.detail.schedule.version).toBe(4);expect(c.detail.repayment.outstandingBankObligation).toBe('3200.00');expect(c.rows[0].schedule.version).toBe(4);expect(c.rows[0].repayment.outstandingBankObligation).toBe('3200.00');http.expectNone(r => r.method !== 'GET');
+  });
+
+  it('keeps real installment allocation history separate and refreshes the current bank table only on an explicit read', () => {
+    const c = start();list(c);c.open(30);http.expectOne('/api/workspaces/vehicle-financing/30').flush(detail());fixture.detectChanges();
+    const child = fixture.debugElement.query(By.directive(WorkspaceBankInstallmentStatusComponent)).componentInstance as WorkspaceBankInstallmentStatusComponent;
+    expect(child.financingId).toBe(30);http.expectNone('/api/workspaces/vehicle-financing/30/installments');
+    const current = { paymentSequence: 3, totalPaidAmount: '3000.00', bankSchedulePaymentCheckpoint: 3, outstandingBankObligation: '500.00', awaitingBankScheduleUpdate: false, financingClosed: false };
+    child.load();http.expectOne('/api/workspaces/vehicle-financing/30/installments').flush({ financingId: 30, scheduleVersion: 3, currentRepayment: current, calendar: { timezone: 'Africa/Casablanca', asOfDate: '2027-01-02' }, readOnly: true, paymentRecorded: false, newCashMovement: '0.00', items: [{ sequence: 1, dueDate: '2027-01-01', origin: { scheduleVersion: 1, sequence: 1 }, originalBankAmount: '1500.00', bankRemainingAtCheckpoint: '500.00', paidAmount: '1000.00', remainingAmount: '500.00', status: 'partial', overdue: true }], historicalInstallments: [{ origin: { scheduleVersion: 1, sequence: 2 }, originalBankAmount: '2000.00', originalDueDate: '2026-12-01', paidAmount: '2000.00', historicalOnly: true }] });expect(child.rows[0].paidAmount).toBe('1000.00');expect(child.rows[0].remainingAmount).toBe('500.00');expect(c.detail.repayment.outstandingBankObligation).toBe('350.00');
+    c.creationLocked = true;fixture.detectChanges();child.refreshFinancing();http.expectNone('/api/workspaces/vehicle-financing/30');expect(child.loaded).toBeTrue();c.creationLocked = false;fixture.detectChanges();child.refreshFinancing();
+    const latest = detail();latest.schedule = { ...latest.schedule, version: 3, inputMode: 'manual', frequency: null, installmentCount: 1, totalScheduledAmount: '500.00', installments: [{ sequence: 1, dueDate: '2027-01-01', amount: '500.00' }] };latest.repayment = current;
+    http.expectOne('/api/workspaces/vehicle-financing/30').flush(latest);fixture.detectChanges();expect(c.detail.schedule.version).toBe(3);expect(c.detail.repayment.outstandingBankObligation).toBe('500.00');expect(c.rows[0].repayment.outstandingBankObligation).toBe('500.00');http.expectNone(r => r.method !== 'GET');
   });
 
 });
