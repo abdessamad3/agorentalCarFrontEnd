@@ -13,6 +13,9 @@ export function validBankFinancingIdentity(r: any, scope: PrivateDocumentScope, 
 }
 export function validBankSchedule(s: any, financingId: number, detail: boolean): boolean {
   if (!s || !accountId(s.id) || s.financingId !== financingId || !accountId(s.version) || !accountId(s.actorUserId) || !text(s.reason, 1000) || !accountInstant(s.recordedAt) || s.scheduleRecorded !== true || s.paymentRecorded !== false || s.newCashMovement !== '0.00') return false;
+  if (s.installmentOrigins !== undefined && (!Array.isArray(s.installmentOrigins) || s.installmentOrigins.length !== s.installmentCount || !s.installmentOrigins.every((x: any) => accountId(x?.scheduleVersion) && x.scheduleVersion <= s.version && accountId(x.sequence) && x.sequence <= 600) || new Set(s.installmentOrigins.map((x: any) => `${x.scheduleVersion}:${x.sequence}`)).size !== s.installmentOrigins.length)) return false;
+  const z = s.zeroObligationConfirmation;
+  if (z !== undefined && (s.inputMode !== 'bank_confirmed_zero' || !z || typeof z.bankReference !== 'string' || !z.bankReference.trim() || z.bankReference.length > 150 || !accountInstant(z.confirmedAt) || z.confirmedZeroObligation !== true)) return false;
   return validBankScheduleValues(s, detail);
 }
 export function validBankScheduleValues(s: any, detail: boolean): boolean {
@@ -45,6 +48,8 @@ export function visibleBankSchedule(s: any, detail: boolean): any {
   for (const k of ['id', 'financingId', 'version', 'actorUserId', 'reason', 'recordedAt', 'vehicleRegistration', 'currency', 'totalScheduledAmount', 'installmentCount', 'inputMode']) v[k] = s[k];
   v.frequency = s.frequency === null ? null : { unit: s.frequency.unit, interval: s.frequency.interval };
   if (detail) v.installments = s.installments.map((x: any) => ({ sequence: x.sequence, dueDate: x.dueDate, amount: x.amount }));
+  if (s.installmentOrigins !== undefined) v.installmentOrigins = s.installmentOrigins.map((x: any) => ({ scheduleVersion: x.scheduleVersion, sequence: x.sequence }));
+  if (s.zeroObligationConfirmation !== undefined) v.zeroObligationConfirmation = { bankReference: s.zeroObligationConfirmation.bankReference, confirmedAt: s.zeroObligationConfirmation.confirmedAt, confirmedZeroObligation: true };
   return v;
 }
 export function visibleBankFinancing(r: any, detail: boolean): any {
